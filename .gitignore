@@ -1,0 +1,9 @@
+node_modules/
+coverage/
+*.log
+.DS_Store
+
+# Segredos e configuração local. Só o exemplo, sem valores, entra no repositório.
+.env
+.env.*
+!.env.example
