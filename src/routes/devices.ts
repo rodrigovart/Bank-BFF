@@ -19,8 +19,12 @@ export function deviceRoutes(app: FastifyInstance, devices: Devices): void {
           required: ["code", "name"],
           properties: {
             code: { type: "string", minLength: 1, maxLength: 20 },
-            // Sem caractere de controle: o nome é mostrado no terminal de quem administra.
-            name: { type: "string", pattern: "^[^\\p{C}]{1,60}$", description: "Como o aparelho se chama." },
+            // Nem em branco, nem com caractere de controle: o nome é mostrado no terminal de quem administra.
+            name: {
+              type: "string",
+              pattern: "^(?=.*\\S)[^\\p{C}]{1,60}$",
+              description: "Como o aparelho se chama.",
+            },
           },
         },
         response: { 201: pairedResponse, 400: failures[400], 401: failures.code },

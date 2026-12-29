@@ -32,6 +32,7 @@ for (const body of [
   { code: "", name: "x" },
   { code: "x".repeat(21), name: "x" },
   { code: CODE, name: "" },
+  { code: CODE, name: "  " },
   { code: CODE, name: "x".repeat(61) },
   { code: CODE, name: "a\u001b[2J" },
 ]) {
