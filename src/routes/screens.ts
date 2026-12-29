@@ -36,7 +36,7 @@ export function screenRoutes(app: FastifyInstance, data: BankData, now: () => Da
         ...protectedRoute,
         summary: "Extrato de um mês, por dia",
         querystring: statementQuery,
-        response: { 200: statementResponse, ...failures },
+        response: { 200: statementResponse, 400: failures[400], 401: failures[401], 503: failures[503] },
       },
     },
     async (request, reply) => {
