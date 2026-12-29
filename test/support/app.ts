@@ -1,7 +1,9 @@
 import { buildApp } from "../../src/app.ts";
+import type { Devices } from "../../src/devices/devices.ts";
 import type { BankData } from "../../src/screens/bank-data.ts";
 
-export const APP_KEY = "chave-falsa-do-app-com-32-caracteres";
+export const CODE = "ABCD2345EFGH";
+export const TOKEN = "chave-falsa-de-aparelho-com-43-caracteres-x";
 export const NOW = new Date("2026-01-15T12:00:00Z");
 
 export const fakeData: BankData = {
@@ -41,5 +43,13 @@ export const fakeData: BankData = {
   bills: async () => [{ dueDay: "2026-02-05", totalCents: 1000, currency: "BRL" }],
 };
 
-export const testApp = (data: BankData = fakeData, docs = false) =>
-  buildApp({ logLevel: "silent", appKey: APP_KEY, docs, data, now: () => NOW });
+export const fakeDevices: Devices = {
+  openPairing: async () => CODE,
+  pair: async (code) => (code === CODE ? TOKEN : null),
+  authenticate: async (token) => token === TOKEN,
+  list: async () => [],
+  remove: async () => false,
+};
+
+export const testApp = (data: BankData = fakeData, docs = false, devices: Devices = fakeDevices) =>
+  buildApp({ logLevel: "silent", docs, data, devices, now: () => NOW });

@@ -28,7 +28,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: rodrigovart/Bank-Agents/.github/workflows/server-qa.yml@8a60583fe796a70c5ce3ff070ec6928acb9b31bc # 0.5.0
+    uses: rodrigovart/Bank-Agents/.github/workflows/server-qa.yml@f58f9bd67909b9dcaf5951ff17534eb348178404 # 0.6.0
     with:
       project: bff
     secrets:

@@ -22,9 +22,14 @@ const failure = (description: string) => about(object({ error: text }), descript
 export const protectedRoute = { security: [{ key: [] }] };
 export const failures = {
   400: failure("Parâmetro ausente ou fora do formato."),
-  401: failure("Chave ausente ou errada."),
-  503: failure("Não há nada para mostrar: a Bank-API não respondeu."),
+  401: failure("Aparelho não pareado, cancelado ou há 90 dias sem uso."),
+  code: failure("Código errado, vencido ou já usado."),
+  503: failure(
+    "A Bank-API ou o banco de dados não respondeu. Tente de novo: a chave ou o código continua valendo.",
+  ),
 };
+
+export const pairedResponse = object({ token: about(text, "A chave do aparelho.") });
 
 const missing = about(
   list(oneOf("banks", "transactions", "bills")),

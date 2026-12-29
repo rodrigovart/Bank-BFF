@@ -17,6 +17,15 @@ jobs:
     name: Lint, tipos e testes
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+        env:
+          # Banco descartável, só desta execução.
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: bank_bff_test
+        ports: ["127.0.0.1:5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -31,6 +40,8 @@ jobs:
         run: npm ci
 
       - name: Conferir
+        env:
+          TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/bank_bff_test
         run: npm run check
 
       - name: Conferir os scripts

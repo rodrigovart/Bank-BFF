@@ -1,17 +1,19 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance } from "fastify";
+import { type Devices, isToken } from "../devices/devices.ts";
 
-const digest = (text: string) => createHash("sha256").update(text).digest();
-
-/**
- * Chave única do app, provisória: vale enquanto o BFF só atende a própria máquina.
- * Antes de publicar, ela dá lugar ao login, com sessão que vence.
- */
-export function requireAppKey(app: FastifyInstance, appKey: string): void {
-  const expected = digest(`Bearer ${appKey}`);
+/** Só passa quem apresenta a chave de um aparelho pareado. */
+export function requireDevice(app: FastifyInstance, devices: Devices): void {
   app.addHook("onRequest", async (request, reply) => {
-    // Os resumos têm sempre o mesmo tamanho, e a comparação leva o mesmo tempo com qualquer chave errada.
-    if (timingSafeEqual(digest(request.headers.authorization ?? ""), expected)) return;
-    return reply.code(401).send({ error: "Acesso não autorizado." });
+    const [, token = ""] = /^Bearer (.+)$/.exec(request.headers.authorization ?? "") ?? [];
+    let isPaired: boolean;
+    try {
+      // Texto que nem parece uma chave não chega ao banco de dados.
+      isPaired = isToken(token) && (await devices.authenticate(token));
+    } catch (error) {
+      // Não é 401: o app apagaria uma chave que ainda vale.
+      request.log.error(error);
+      return reply.code(503).send({ error: "Não foi possível conferir o acesso agora." });
+    }
+    if (!isPaired) return reply.code(401).send({ error: "Acesso não autorizado." });
   });
 }

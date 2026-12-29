@@ -7,8 +7,6 @@ export type Config = {
   host: string;
   port: number;
   logLevel: (typeof LOG_LEVELS)[number];
-  /** Chave que o app apresenta em toda chamada. */
-  appKey: string;
   bankApi: { url: string; key: string };
   /** Liga a página `/docs`, que abre sem chave. */
   docs: boolean;
@@ -42,10 +40,8 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   if (pathname !== "/" || search)
     throw new Error("BANK_API_URL não pode ter caminho, só o endereço do servidor.");
 
-  const appKey = secret(env, "APP_KEY");
-  const key = secret(env, "BANK_API_KEY");
-  // Quem extraísse a chave do app entraria direto na API, que tem tudo.
-  if (appKey === key) throw new Error("APP_KEY e BANK_API_KEY precisam ser diferentes.");
+  const key = env.BANK_API_KEY ?? "";
+  if (key.length < 32) throw new Error("BANK_API_KEY precisa ter pelo menos 32 caracteres.");
 
   const docs = env.DOCS === "true";
   // Aberta para a rede, a página daria o mapa da API a qualquer um.
@@ -53,11 +49,13 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     throw new Error("DOCS só pode ser ligado quando HOST é a própria máquina.");
   }
 
-  return { host, port, logLevel, appKey, bankApi: { url, key }, docs };
+  return { host, port, logLevel, bankApi: { url, key }, docs };
 }
 
-function secret(env: NodeJS.ProcessEnv, name: string): string {
-  const value = env[name] ?? "";
-  if (value.length < 32) throw new Error(`${name} precisa ter pelo menos 32 caracteres.`);
-  return value;
+/** À parte porque os comandos de aparelhos só precisam do banco de dados. */
+export function loadDatabaseUrl(env: NodeJS.ProcessEnv): string {
+  const url = env.DATABASE_URL ?? "";
+  if (!/^postgres(ql)?:\/\//.test(url))
+    throw new Error("DATABASE_URL precisa ser um endereço postgresql://.");
+  return url;
 }
