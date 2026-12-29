@@ -1,0 +1,35 @@
+name: QA
+
+# Sobe a Bank-API e o Bank-BFF com dados inventados, roda as verificações prontas, explora o que o PR mudou
+# com um agente e comenta o resultado. Se está tudo certo, aprova. Nunca trava o merge.
+# O agente e as instruções dele vêm do Bank-Agents, no commit fixado abaixo, e não do código do PR.
+# Roda quando o PR abre. Para rodar de novo, ponha a label `qa`: ela sai sozinha no fim.
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, labeled]
+    paths:
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".nvmrc"
+      - ".github/workflows/qa.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  # Pôr outra label também dispara o workflow. Com um grupo só dela, não cancela o QA em andamento.
+  group: qa-${{ github.event.pull_request.number }}${{ github.event.action == 'labeled' && github.event.label.name != 'qa' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    name: QA
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: rodrigovart/Bank-Agents/.github/workflows/server-qa.yml@5cd960e5e79524057c5a30e1ac2af4c9340a8adc # 0.5.0
+    with:
+      project: bff
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

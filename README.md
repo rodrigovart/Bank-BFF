@@ -50,7 +50,7 @@ O Node roda o TypeScript direto, sem etapa de compilação. O `tsc` só confere 
 
 O fluxo é o gitflow: `feature/*` e `bugfix/*` entram na `develop`, `release/*` e `hotfix/*` entram na `master`. Toda entrada na `master` ganha uma tag com a versão do `package.json`. As regras de código e de revisão estão no [AGENTS.md](AGENTS.md).
 
-Cada PR passa pelo CI e por uma revisão automática. O agente fica no [Bank-Agents](https://github.com/rodrigovart/Bank-Agents), chamado por commit fixado, para que um PR não mude quem o revisa. Ele comenta, mas não trava o merge.
+Cada PR passa pelo CI, por uma revisão automática e por um QA, que sobe a Bank-API e o Bank-BFF juntos com dados inventados. O QA roda quando a PR abre; para repetir, ponha a label `qa`. Os agentes ficam no [Bank-Agents](https://github.com/rodrigovart/Bank-Agents), chamados por commit fixado, para que um PR não mude quem o revisa. Eles comentam, mas não travam o merge.
 
 ## Roadmap
 
