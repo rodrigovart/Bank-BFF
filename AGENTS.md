@@ -29,14 +29,18 @@ rotas → montagem das telas → portas ← cliente da Bank-API
 - **Porta** é o contrato que a montagem pede, pequeno, do tamanho de quem usa.
 - **Cliente da Bank-API** fica atrás da porta. Tem tempo limite e trata a falha.
 - **`server.ts`** é o único lugar que lê o ambiente e escolhe implementações.
-- Regra de negócio, armazenamento e integração com terceiros são papel da Bank-API.
+- Regra de negócio, armazenamento de dado financeiro e integração com terceiros são papel da Bank-API.
 
 Cada camada nasce com o primeiro código que precisa dela. Não peça camada, contrato ou padrão para algo que tem uma única implementação e nenhum teste que precise trocá-la.
 
 ## Regras que não se negociam
 
 - Dinheiro é inteiro em centavos, em campo com `Cents` no nome. Nunca número quebrado em saldo, fatura ou transação.
-- Toda rota exige autenticação, menos `/health` e a página de documentação, `/docs`. Ela não mostra dado nenhum, vem desligada, só liga com `HOST` local e só responde a nome local. Quem publica não a liga: um proxy na mesma máquina a exporia.
+- Toda rota exige a chave de um aparelho pareado, menos `/health`, o pareamento e a página `/docs`.
+- O pareamento, `POST /v1/devices`, troca um código pela chave do aparelho. O código nasce de um comando no servidor, vale uma vez, vence em 10 minutos e é descartado depois de 10 erros. A chave vence após 90 dias sem uso, e outro comando a cancela.
+- Código e chave de aparelho são guardados só como resumo (hash).
+- O banco de dados do BFF guarda só os aparelhos, e é separado do da Bank-API. Dado financeiro não entra nele.
+- A página de documentação, `/docs`, não mostra dado nenhum, vem desligada, só liga com `HOST` local e só responde a nome local. Quem publica não a liga: um proxy na mesma máquina a exporia.
 - O que vem de fora é `unknown` até ser validado: corpo, query, ambiente e resposta de outro serviço.
 - Nenhum segredo, endereço de servidor ou dado real no repositório, nem em teste ou exemplo. Ele é público.
 - CPF, saldo, token e corpo de resposta não vão para log. Erro interno não revela detalhe a quem chamou.
