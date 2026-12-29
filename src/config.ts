@@ -1,5 +1,8 @@
 const LOG_LEVELS = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
 
+/** Os nomes pelos quais só a própria máquina se alcança. */
+export const LOCAL_HOSTS = ["127.0.0.1", "localhost", "::1"];
+
 export type Config = {
   host: string;
   port: number;
@@ -46,7 +49,7 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
 
   const docs = env.DOCS === "true";
   // Aberta para a rede, a página daria o mapa da API a qualquer um.
-  if (docs && !["127.0.0.1", "localhost", "::1"].includes(host)) {
+  if (docs && !LOCAL_HOSTS.includes(host)) {
     throw new Error("DOCS só pode ser ligado quando HOST é a própria máquina.");
   }
 

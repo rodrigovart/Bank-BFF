@@ -25,3 +25,14 @@ test("desligada, a página não existe", async () => {
     assert.equal((await testApp().inject(url)).statusCode, 404);
   }
 });
+
+test("a página não responde a outro nome de servidor, como o de um site ou proxy", async () => {
+  const app = testApp(fakeData, true);
+  for (const url of ["/docs", "/docs/", "/docs/json", "/docs/static/index.html"]) {
+    assert.equal((await app.inject({ url, headers: { host: "site.test:3000" } })).statusCode, 404, url);
+  }
+  assert.equal(
+    (await app.inject({ url: "/docs/json", headers: { host: "127.0.0.1:3000" } })).statusCode,
+    200,
+  );
+});
