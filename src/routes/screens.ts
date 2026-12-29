@@ -13,7 +13,7 @@ const statementQuery = {
 } as const;
 
 export function screenRoutes(app: FastifyInstance, data: BankData, now: () => Date): void {
-  app.get(
+  app.get<{ Querystring: { month?: string } }>(
     "/v1/home",
     {
       schema: {
@@ -23,7 +23,7 @@ export function screenRoutes(app: FastifyInstance, data: BankData, now: () => Da
       },
     },
     async (request, reply) => {
-      const { screen, failures } = await buildHome(data, now());
+      const { screen, failures } = await buildHome(data, now(), request.query.month);
       warn(request, failures);
       return screen.summary === null && screen.banks === null ? unavailable(reply) : screen;
     },

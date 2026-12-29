@@ -33,9 +33,13 @@ export type Home = {
 };
 
 /** Início: as somas do mês atual e a situação de cada banco hoje. */
-export async function buildHome(data: BankData, now: Date): Promise<{ screen: Home; failures: string[] }> {
+export async function buildHome(
+  data: BankData,
+  now: Date,
+  chosen?: string,
+): Promise<{ screen: Home; failures: string[] }> {
   const today = dayIn(now);
-  const month = today.slice(0, 7);
+  const month = chosen ?? today.slice(0, 7);
   const { from, to } = daysOf(month);
   const parts = new Parts();
   const [transactions, banks] = await Promise.all([
