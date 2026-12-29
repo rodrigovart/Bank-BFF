@@ -60,3 +60,15 @@ test("sem o banco de dados, a chave não é dada como inválida", async () => {
   const { statusCode } = await app.inject({ url: "/v1/home", headers: { authorization: "Bearer x" } });
   assert.equal(statusCode, 401);
 });
+
+test("sem o banco de dados, parear pede para tentar de novo, sem o motivo", async () => {
+  const devices = {
+    ...fakeDevices,
+    pair: async () => {
+      throw new Error("senha do banco: 1234");
+    },
+  };
+  const response = await pair({ code: CODE, name: "iPhone" }, devices);
+  assert.equal(response.statusCode, 503);
+  assert.ok(!response.body.includes("1234"));
+});

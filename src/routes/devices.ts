@@ -27,11 +27,17 @@ export function deviceRoutes(app: FastifyInstance, devices: Devices): void {
             },
           },
         },
-        response: { 201: pairedResponse, 400: failures[400], 401: failures.code },
+        response: { 201: pairedResponse, 400: failures[400], 401: failures.code, 503: failures[503] },
       },
     },
-    async ({ body }, reply) => {
-      const token = await devices.pair(readCode(body.code), body.name);
+    async ({ body, log }, reply) => {
+      let token: string | null;
+      try {
+        token = await devices.pair(readCode(body.code), body.name);
+      } catch (error) {
+        log.error(error);
+        return reply.code(503).send({ error: "Não foi possível parear agora. Tente de novo." });
+      }
       if (token === null) return reply.code(401).send({ error: "Código errado ou vencido. Gere outro." });
       return reply.code(201).header("cache-control", "no-store").send({ token });
     },
