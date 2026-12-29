@@ -37,7 +37,9 @@ Cada camada nasce com o primeiro código que precisa dela. Não peça camada, co
 
 - Dinheiro é inteiro em centavos, em campo com `Cents` no nome. Nunca número quebrado em saldo, fatura ou transação.
 - Toda rota exige a chave de um aparelho pareado, menos `/health`, o pareamento e a página `/docs`.
-- O pareamento, `POST /v1/devices`, troca um código pela chave do aparelho. O código nasce de um comando no servidor, vale uma vez, vence em 10 minutos e é descartado depois de 10 erros. A chave vence após 90 dias sem uso, e outro comando a cancela.
+- O pareamento, `POST /v1/devices`, troca um código pela chave do aparelho. O código nasce de um comando no servidor, sai do gerador seguro do Node, tem 12 caracteres, vence em 10 minutos e é conferido e gasto em um comando só do banco de dados. Só um fica aberto por vez.
+- Erro no pareamento não invalida o código: qualquer um poderia errar de propósito e impedir o dono de entrar. O que protege é o tamanho dele.
+- A chave do aparelho vence após 90 dias sem uso, e outro comando a cancela na hora.
 - Código e chave de aparelho são guardados só como resumo (hash).
 - O banco de dados do BFF guarda só os aparelhos, e é separado do da Bank-API. Dado financeiro não entra nele.
 - A página de documentação, `/docs`, não mostra dado nenhum, vem desligada, só liga com `HOST` local e só responde a nome local. Quem publica não a liga: um proxy na mesma máquina a exporia.
