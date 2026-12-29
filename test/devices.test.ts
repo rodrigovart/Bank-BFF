@@ -22,6 +22,11 @@ test("parear devolve a chave, e nada além dela", async () => {
   assert.equal(response.headers["cache-control"], "no-store");
 });
 
+test("o nome aceita acento, aspas e emoji, até 60 caracteres", async () => {
+  for (const name of ["iPhone do José", "iPhone “novo” ❤️", "📱", "é".repeat(60), "📱".repeat(60)])
+    assert.equal((await pair({ code: CODE, name })).statusCode, 201, name);
+});
+
 test("código errado é 401", async () => {
   assert.equal((await pair({ code: "ERRADO", name: "iPhone" })).statusCode, 401);
 });
@@ -33,6 +38,8 @@ for (const body of [
   { code: "x".repeat(21), name: "x" },
   { code: CODE, name: "" },
   { code: CODE, name: "  " },
+  { code: CODE, name: "\u3164\u2800" },
+  { code: CODE, name: "a\u2028b" },
   { code: CODE, name: "x".repeat(61) },
   { code: CODE, name: "a\u001b[2J" },
 ]) {

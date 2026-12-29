@@ -19,10 +19,11 @@ export function deviceRoutes(app: FastifyInstance, devices: Devices): void {
           required: ["code", "name"],
           properties: {
             code: { type: "string", minLength: 1, maxLength: 20 },
-            // Nem em branco, nem com caractere de controle: o nome é mostrado no terminal de quem administra.
+            // O nome é mostrado no terminal de quem administra: precisa de algo visível, sem controle nem quebra de linha.
+            // `DI` são os caracteres que não se desenham, e U+2800 é o braille vazio, que não está entre eles.
             name: {
               type: "string",
-              pattern: "^(?=.*\\S)[^\\p{C}]{1,60}$",
+              pattern: "^(?=.*[^\\s\\p{DI}\\u2800])[^\\p{C}\\p{Zl}\\p{Zp}]{1,60}$",
               description: "Como o aparelho se chama.",
             },
           },
