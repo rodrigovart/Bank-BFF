@@ -36,7 +36,7 @@ Cada camada nasce com o primeiro código que precisa dela. Não peça camada, co
 ## Regras que não se negociam
 
 - Dinheiro é inteiro em centavos, em campo com `Cents` no nome. Nunca número quebrado em saldo, fatura ou transação.
-- Toda rota exige autenticação, menos `/health` e a página de documentação, `/docs`. Ela não mostra dado nenhum, vem desligada e só responde na própria máquina.
+- Toda rota exige autenticação, menos `/health` e a página de documentação, `/docs`. Ela não mostra dado nenhum, vem desligada, só liga com `HOST` local e só responde a nome local. Quem publica não a liga: um proxy na mesma máquina a exporia.
 - O que vem de fora é `unknown` até ser validado: corpo, query, ambiente e resposta de outro serviço.
 - Nenhum segredo, endereço de servidor ou dado real no repositório, nem em teste ou exemplo. Ele é público.
 - CPF, saldo, token e corpo de resposta não vão para log. Erro interno não revela detalhe a quem chamou.
