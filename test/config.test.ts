@@ -43,7 +43,14 @@ test("a chave do app não pode abrir a Bank-API", () => {
 
 test("a chave da Bank-API só passa por https, ou na própria máquina", () => {
   assert.equal(loadConfig({ ...required, BANK_API_URL: "https://api.test" }).bankApi.url, "https://api.test");
-  for (const BANK_API_URL of ["", "api.test", "http://api.test", "http://localhost.api.test", "file:///x"]) {
+  for (const BANK_API_URL of [
+    "",
+    "api.test",
+    "http://api.test",
+    "http://localhost.api.test",
+    "file:///x",
+    "https://api.test/v1",
+  ]) {
     assert.throws(() => loadConfig({ ...required, BANK_API_URL }), /BANK_API_URL/);
   }
 });

@@ -82,6 +82,7 @@ Se uma parte falhar, a tela recebe o resto, com o aviso do que faltou e de quand
 | BFF separado da API | O serviço aberto à internet não guarda os dados nem as chaves da Pluggy | Dois deploys e uma chamada a mais |
 | Resposta por tela | O app faz uma chamada em vez de várias, e não refaz contas | Tela nova pode pedir mudança aqui |
 | Somas da tela aqui, e o que é gasto na API | A regra vale para qualquer tela; a soma depende de qual tela pede | Mudar o que é gasto é um PR lá |
+| O Extrato vem com o mês inteiro | As somas já precisam de todos os lançamentos do mês, e o app busca dentro dele | Um mês com mais de 10 mil lançamentos vira erro, e não uma lista cortada |
 | Uma chave para o app e outra para a API | Quem extrair a do app não alcança a API | Duas chaves para guardar |
 | Fastify, e não NestJS | Pequeno, com validação por schema e testes sem abrir porta | A organização depende deste documento e da revisão |
 | Node roda o TypeScript direto | Sem etapa de compilação. O que é testado é o que vai para produção | Não dá para usar `enum` nem `namespace` |

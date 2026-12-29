@@ -27,11 +27,15 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   }
 
   const url = env.BANK_API_URL ?? "";
-  const { protocol, hostname = "" } = URL.parse(url) ?? {};
+  const { protocol, hostname = "", pathname, search } = URL.parse(url) ?? {};
   // Sem HTTPS, a chave e os dados passariam abertos pela rede. Na própria máquina não há rede.
   if (protocol !== "https:" && !(protocol === "http:" && ["127.0.0.1", "localhost"].includes(hostname))) {
     throw new Error("BANK_API_URL precisa ser um endereço https, ou http só na própria máquina.");
   }
+
+  // As rotas partem da raiz: um caminho aqui seria ignorado, e o erro só apareceria como tela vazia.
+  if (pathname !== "/" || search)
+    throw new Error("BANK_API_URL não pode ter caminho, só o endereço do servidor.");
 
   const appKey = secret(env, "APP_KEY");
   const key = secret(env, "BANK_API_KEY");
