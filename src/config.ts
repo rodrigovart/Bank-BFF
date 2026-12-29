@@ -7,6 +7,8 @@ export type Config = {
   /** Chave que o app apresenta em toda chamada. */
   appKey: string;
   bankApi: { url: string; key: string };
+  /** Liga a página `/docs`, que abre sem chave. */
+  docs: boolean;
 };
 
 /** Lê o ambiente uma vez, na partida: configuração errada derruba o servidor antes da primeira requisição. */
@@ -42,7 +44,13 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   // Quem extraísse a chave do app entraria direto na API, que tem tudo.
   if (appKey === key) throw new Error("APP_KEY e BANK_API_KEY precisam ser diferentes.");
 
-  return { host, port, logLevel, appKey, bankApi: { url, key } };
+  const docs = env.DOCS === "true";
+  // Aberta para a rede, a página daria o mapa da API a qualquer um.
+  if (docs && !["127.0.0.1", "localhost", "::1"].includes(host)) {
+    throw new Error("DOCS só pode ser ligado quando HOST é a própria máquina.");
+  }
+
+  return { host, port, logLevel, appKey, bankApi: { url, key }, docs };
 }
 
 function secret(env: NodeJS.ProcessEnv, name: string): string {

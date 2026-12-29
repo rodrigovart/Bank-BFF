@@ -41,5 +41,5 @@ export const fakeData: BankData = {
   bills: async () => [{ dueDay: "2026-02-05", totalCents: 1000, currency: "BRL" }],
 };
 
-export const testApp = (data: BankData = fakeData) =>
-  buildApp({ logLevel: "silent", appKey: APP_KEY, data, now: () => NOW });
+export const testApp = (data: BankData = fakeData, docs = false) =>
+  buildApp({ logLevel: "silent", appKey: APP_KEY, docs, data, now: () => NOW });

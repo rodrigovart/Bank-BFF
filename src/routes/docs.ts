@@ -1,0 +1,25 @@
+import type { FastifyInstance } from "fastify";
+
+/**
+ * Página do Swagger em `/docs`, gerada dos schemas das rotas. Precisa entrar antes delas.
+ * Os pacotes são de desenvolvimento e só são carregados aqui: em produção nem são instalados.
+ */
+export function docsRoutes(app: FastifyInstance): void {
+  app.register(import("@fastify/swagger"), {
+    openapi: {
+      openapi: "3.1.0",
+      info: {
+        title: "Bank-BFF",
+        version: "1",
+        description:
+          "As telas do app, prontas. Dinheiro em centavos, dias em `AAAA-MM-DD`, no fuso de Brasília.",
+      },
+      components: {
+        securitySchemes: {
+          key: { type: "http", scheme: "bearer", description: "A `APP_KEY` do `.env`." },
+        },
+      },
+    },
+  });
+  app.register(import("@fastify/swagger-ui"), { routePrefix: "/docs", staticCSP: true });
+}

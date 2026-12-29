@@ -33,7 +33,9 @@ curl http://127.0.0.1:3000/health
 
 ## Rotas
 
-Todas pedem `Authorization: Bearer <APP_KEY>`, menos `/health`. Dinheiro em centavos, dias em `AAAA-MM-DD`.
+Com `DOCS=true` no `.env`, a documentação interativa abre em <http://127.0.0.1:3000/docs>, e o arquivo OpenAPI, em `/docs/json`. Ela é gerada dos schemas das rotas e só liga na própria máquina.
+
+Todas pedem `Authorization: Bearer <APP_KEY>`, menos `/health` e a página `/docs`. Dinheiro em centavos, dias em `AAAA-MM-DD`.
 
 | Rota | Tela | Devolve |
 |---|---|---|
