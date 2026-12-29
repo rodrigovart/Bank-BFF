@@ -8,7 +8,7 @@ import {
 } from "../../screens/bank-data.ts";
 import { JsonObject } from "./json.ts";
 
-/** A tela está esperando: melhor dizer o que faltou do que segurar o app. */
+/** Vale para a leitura inteira, com todas as páginas. A tela está esperando: melhor dizer o que faltou. */
 const TIMEOUT_MS = 10_000;
 /** 10 mil lançamentos. Passar disso em um mês é defeito de paginação. */
 const MAX_PAGES = 20;
@@ -16,14 +16,14 @@ const MAX_PAGES = 20;
 export type BankApiAccess = { url: string; key: string };
 
 export function bankApi({ url, key }: BankApiAccess, fetcher: typeof fetch = fetch): BankData {
-  async function get(path: string): Promise<JsonObject> {
+  async function get(path: string, signal = AbortSignal.timeout(TIMEOUT_MS)): Promise<JsonObject> {
     let response: Response;
     try {
       response = await fetcher(new URL(path, url), {
         headers: { authorization: `Bearer ${key}` },
         // Um redirecionamento levaria a chave para outro endereço.
         redirect: "error",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal,
       });
     } catch {
       // O erro original cita o endereço do servidor.
@@ -50,8 +50,9 @@ export function bankApi({ url, key }: BankApiAccess, fetcher: typeof fetch = fet
     async transactions(from, to) {
       const transactions: Transaction[] = [];
       const query = new URLSearchParams({ from, to });
+      const deadline = AbortSignal.timeout(TIMEOUT_MS);
       for (let page = 1; page <= MAX_PAGES; page++) {
-        const body = await get(`/v1/transactions?${query}`);
+        const body = await get(`/v1/transactions?${query}`, deadline);
         transactions.push(...body.objects("transactions").map(toTransaction));
         const next = body.optionalText("next");
         if (next === null) return transactions;
