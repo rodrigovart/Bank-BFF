@@ -23,7 +23,7 @@ jobs:
       contents: read
       pull-requests: write
       issues: write
-    uses: rodrigovart/Bank-Agents/.github/workflows/server-review.yml@edd13e4373a70f86e49964bdbce75ad9a7f99773 # 0.4.0
+    uses: rodrigovart/Bank-Agents/.github/workflows/server-review.yml@85ccf162e3b2ad32db6532f7576ea87cdf444da7 # 0.4.0
     with:
       project: bff
     secrets:
