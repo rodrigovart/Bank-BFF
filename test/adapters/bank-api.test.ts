@@ -45,6 +45,13 @@ test("paginação sem fim é interrompida", async () => {
   assert.equal(calls.length, 20);
 });
 
+test("o tempo limite vale para a leitura inteira, e não para cada página", async () => {
+  const { data, calls } = fakeApi(() => Response.json({ transactions: [], next: "x" }));
+  await assert.rejects(data.transactions("2026-01-01", "2026-01-31"), BankDataError);
+  assert.ok(calls[0]?.init.signal);
+  assert.equal(new Set(calls.map(({ init }) => init.signal)).size, 1);
+});
+
 test("lê contas e cartões, e só o que as telas usam", async () => {
   const common = { name: "X", currency: "BRL", extra: "não passa" };
   const accounts = [
