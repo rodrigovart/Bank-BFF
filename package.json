@@ -1,6 +1,6 @@
 {
   "name": "bank-bff",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "BFF do Bank: sessão do app e respostas prontas para as telas.",
   "private": true,
   "type": "module",
