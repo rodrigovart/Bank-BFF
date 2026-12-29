@@ -4,6 +4,9 @@ export type Config = {
   host: string;
   port: number;
   logLevel: (typeof LOG_LEVELS)[number];
+  /** Chave que o app apresenta em toda chamada. */
+  appKey: string;
+  bankApi: { url: string; key: string };
 };
 
 /** Lê o ambiente uma vez, na partida: configuração errada derruba o servidor antes da primeira requisição. */
@@ -23,5 +26,27 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
     throw new Error(`LOG_LEVEL precisa ser um destes: ${LOG_LEVELS.join(", ")}.`);
   }
 
-  return { host, port, logLevel };
+  const url = env.BANK_API_URL ?? "";
+  const { protocol, hostname = "", pathname, search } = URL.parse(url) ?? {};
+  // Sem HTTPS, a chave e os dados passariam abertos pela rede. Na própria máquina não há rede.
+  if (protocol !== "https:" && !(protocol === "http:" && ["127.0.0.1", "localhost"].includes(hostname))) {
+    throw new Error("BANK_API_URL precisa ser um endereço https, ou http só na própria máquina.");
+  }
+
+  // As rotas partem da raiz: um caminho aqui seria ignorado, e o erro só apareceria como tela vazia.
+  if (pathname !== "/" || search)
+    throw new Error("BANK_API_URL não pode ter caminho, só o endereço do servidor.");
+
+  const appKey = secret(env, "APP_KEY");
+  const key = secret(env, "BANK_API_KEY");
+  // Quem extraísse a chave do app entraria direto na API, que tem tudo.
+  if (appKey === key) throw new Error("APP_KEY e BANK_API_KEY precisam ser diferentes.");
+
+  return { host, port, logLevel, appKey, bankApi: { url, key } };
+}
+
+function secret(env: NodeJS.ProcessEnv, name: string): string {
+  const value = env[name] ?? "";
+  if (value.length < 32) throw new Error(`${name} precisa ter pelo menos 32 caracteres.`);
+  return value;
 }

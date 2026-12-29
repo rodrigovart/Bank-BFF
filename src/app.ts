@@ -1,9 +1,14 @@
 import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
 import type { Config } from "./config.ts";
+import { requireAppKey } from "./routes/authentication.ts";
 import { healthRoutes } from "./routes/health.ts";
+import { screenRoutes } from "./routes/screens.ts";
+import type { BankData } from "./screens/bank-data.ts";
+
+type Dependencies = Pick<Config, "logLevel" | "appKey"> & { data: BankData; now?: () => Date };
 
 /** Monta o servidor sem abrir porta, para os testes usarem o mesmo que vai para produção. */
-export function buildApp({ logLevel }: Pick<Config, "logLevel">): FastifyInstance {
+export function buildApp({ logLevel, appKey, data, now = () => new Date() }: Dependencies): FastifyInstance {
   const app = Fastify({ logger: { level: logLevel } });
 
   app.setErrorHandler<FastifyError>((error, request, reply) => {
@@ -17,6 +22,11 @@ export function buildApp({ logLevel }: Pick<Config, "logLevel">): FastifyInstanc
   });
 
   app.register(healthRoutes);
+  // Tudo que entrar neste bloco exige a chave. Rota nova de tela nasce aqui dentro.
+  app.register(async (protectedApp) => {
+    requireAppKey(protectedApp, appKey);
+    screenRoutes(protectedApp, data, now);
+  });
 
   return app;
 }
