@@ -1,0 +1,30 @@
+name: Code review
+
+# Revisão automática guiada pelo AGENTS.md da `develop`. Comenta, pede mudanças ou aprova, mas nunca faz merge.
+# O agente e as instruções dele vêm do Bank-Agents, no commit fixado abaixo, e não do código do PR.
+# Melhoria que merece um PR próprio vira issue, com a label `code-review`.
+# Para aprovar, o repositório precisa permitir em Settings > Actions > General > Workflow permissions.
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-review-${{ github.event.pull_request.number }}
+  # Um push depois de voltar para rascunho não roda a revisão, então também não cancela a anterior.
+  cancel-in-progress: ${{ !github.event.pull_request.draft }}
+
+jobs:
+  review:
+    name: Revisão
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    uses: rodrigovart/Bank-Agents/.github/workflows/server-review.yml@85ccf162e3b2ad32db6532f7576ea87cdf444da7 # 0.4.0
+    with:
+      project: bff
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
