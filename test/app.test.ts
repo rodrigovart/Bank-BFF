@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BankDataError } from "../src/screens/bank-data.ts";
-import { APP_KEY, fakeData, testApp } from "./support/app.ts";
+import { fakeData, TOKEN, testApp } from "./support/app.ts";
 
 test("GET /health responde que está de pé", async () => {
   const response = await testApp().inject("/health");
@@ -33,11 +33,11 @@ test("erro de quem chamou mantém o status", async () => {
   assert.equal(response.statusCode, 400);
 });
 
-const headers = { authorization: `Bearer ${APP_KEY}` };
+const headers = { authorization: `Bearer ${TOKEN}` };
 
 for (const url of ["/v1/home", "/v1/statement?month=2026-01"]) {
-  test(`${url} exige a chave do app`, async () => {
-    for (const authorization of ["", APP_KEY, "Bearer errada"]) {
+  test(`${url} exige um aparelho pareado`, async () => {
+    for (const authorization of ["", TOKEN, "Bearer errada", `Bearer ${"x".repeat(43)}`, `Basic ${TOKEN}`]) {
       const response = await testApp().inject({ url, headers: { authorization } });
       assert.equal(response.statusCode, 401);
     }

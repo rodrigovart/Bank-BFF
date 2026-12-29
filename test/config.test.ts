@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadConfig } from "../src/config.ts";
+import { loadConfig, loadDatabaseUrl } from "../src/config.ts";
 
-const APP_KEY = "chave-falsa-do-app-com-32-caracteres";
 const BANK_API_KEY = "chave-falsa-da-api-com-32-caracteres";
-const required = { APP_KEY, BANK_API_KEY, BANK_API_URL: "http://127.0.0.1:3001" };
+const required = { BANK_API_KEY, BANK_API_URL: "http://127.0.0.1:3001" };
 const secrets = {
-  appKey: APP_KEY,
   bankApi: { url: "http://127.0.0.1:3001", key: BANK_API_KEY },
   docs: false,
 };
@@ -30,19 +28,23 @@ test("recusa um nível de log desconhecido", () => {
   assert.throws(() => loadConfig({ ...required, LOG_LEVEL: "tudo" }), /LOG_LEVEL/);
 });
 
-for (const name of ["APP_KEY", "BANK_API_KEY"]) {
-  test(`exige ${name} longa, sem repeti-la no erro`, () => {
-    for (const value of ["", "curta"]) {
-      assert.throws(
-        () => loadConfig({ ...required, [name]: value }),
-        (error: Error) => error.message.includes(name) && !error.message.includes("curta"),
-      );
-    }
-  });
-}
+test("exige BANK_API_KEY longa, sem repeti-la no erro", () => {
+  for (const value of ["", "curta"]) {
+    assert.throws(
+      () => loadConfig({ ...required, BANK_API_KEY: value }),
+      (error: Error) => error.message.includes("BANK_API_KEY") && !error.message.includes("curta"),
+    );
+  }
+});
 
-test("a chave do app não pode abrir a Bank-API", () => {
-  assert.throws(() => loadConfig({ ...required, APP_KEY: BANK_API_KEY }), /diferentes/);
+test("exige um endereço de PostgreSQL, sem repeti-lo no erro", () => {
+  assert.equal(loadDatabaseUrl({ DATABASE_URL: "postgresql://localhost/x" }), "postgresql://localhost/x");
+  for (const DATABASE_URL of ["", "mysql://senha@x"]) {
+    assert.throws(
+      () => loadDatabaseUrl({ DATABASE_URL }),
+      (error: Error) => error.message.includes("DATABASE_URL") && !error.message.includes("senha"),
+    );
+  }
 });
 
 test("a chave da Bank-API só passa por https, ou na própria máquina", () => {

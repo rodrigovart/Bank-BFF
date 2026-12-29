@@ -1,19 +1,25 @@
 import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
 import type { Config } from "./config.ts";
-import { requireAppKey } from "./routes/authentication.ts";
+import type { Devices } from "./devices/devices.ts";
+import { requireDevice } from "./routes/authentication.ts";
+import { deviceRoutes } from "./routes/devices.ts";
 import { docsRoutes } from "./routes/docs.ts";
 import { healthRoutes } from "./routes/health.ts";
 import { screenRoutes } from "./routes/screens.ts";
 import type { BankData } from "./screens/bank-data.ts";
 
-type Dependencies = Pick<Config, "logLevel" | "appKey" | "docs"> & { data: BankData; now?: () => Date };
+type Dependencies = Pick<Config, "logLevel" | "docs"> & {
+  data: BankData;
+  devices: Devices;
+  now?: () => Date;
+};
 
 /** Monta o servidor sem abrir porta, para os testes usarem o mesmo que vai para produção. */
 export function buildApp({
   logLevel,
-  appKey,
   docs,
   data,
+  devices,
   now = () => new Date(),
 }: Dependencies): FastifyInstance {
   const app = Fastify({ logger: { level: logLevel } });
@@ -30,9 +36,10 @@ export function buildApp({
 
   if (docs) docsRoutes(app);
   app.register(healthRoutes);
-  // Tudo que entrar neste bloco exige a chave. Rota nova de tela nasce aqui dentro.
+  app.register(async (openApp) => deviceRoutes(openApp, devices));
+  // Tudo que entrar neste bloco exige um aparelho pareado. Rota nova de tela nasce aqui dentro.
   app.register(async (protectedApp) => {
-    requireAppKey(protectedApp, appKey);
+    requireDevice(protectedApp, devices);
     screenRoutes(protectedApp, data, now);
   });
 

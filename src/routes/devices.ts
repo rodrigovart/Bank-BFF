@@ -1,0 +1,45 @@
+import type { FastifyInstance } from "fastify";
+import { type Devices, readCode } from "../devices/devices.ts";
+import { failures, pairedResponse } from "./schemas.ts";
+
+type Pairing = { code: string; name: string };
+
+/** O pareamento é aberto porque é por ele que se entra. O código é a credencial. */
+export function deviceRoutes(app: FastifyInstance, devices: Devices): void {
+  app.post<{ Body: Pairing }>(
+    "/v1/devices",
+    {
+      bodyLimit: 1024,
+      schema: {
+        summary: "Pareia um aparelho",
+        description:
+          "Troca o código de `npm run pair` pela chave do aparelho. Ela só aparece nesta resposta: o app a guarda no Keychain.",
+        body: {
+          type: "object",
+          required: ["code", "name"],
+          properties: {
+            code: { type: "string", minLength: 1, maxLength: 20 },
+            // Nem em branco, nem com caractere de controle: o nome é mostrado no terminal de quem administra.
+            name: {
+              type: "string",
+              pattern: "^(?=.*\\S)[^\\p{C}]{1,60}$",
+              description: "Como o aparelho se chama.",
+            },
+          },
+        },
+        response: { 201: pairedResponse, 400: failures[400], 401: failures.code, 503: failures[503] },
+      },
+    },
+    async ({ body, log }, reply) => {
+      let token: string | null;
+      try {
+        token = await devices.pair(readCode(body.code), body.name);
+      } catch (error) {
+        log.error(error);
+        return reply.code(503).send({ error: "Não foi possível parear agora. Tente de novo." });
+      }
+      if (token === null) return reply.code(401).send({ error: "Código errado ou vencido. Gere outro." });
+      return reply.code(201).header("cache-control", "no-store").send({ token });
+    },
+  );
+}

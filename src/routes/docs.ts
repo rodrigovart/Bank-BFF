@@ -17,7 +17,11 @@ export function docsRoutes(app: FastifyInstance): void {
       },
       components: {
         securitySchemes: {
-          key: { type: "http", scheme: "bearer", description: "A `APP_KEY` do `.env`." },
+          key: {
+            type: "http",
+            scheme: "bearer",
+            description: "A chave que `POST /v1/devices` devolve ao parear.",
+          },
         },
       },
     },
