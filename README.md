@@ -1,6 +1,6 @@
 # Bank-BFF
 
-BFF (backend for frontend) do [Bank](https://github.com/rodrigovart/Bank), um app de controle de finanças para iPhone. É a porta de entrada do app: vai cuidar da sessão e montar as respostas das telas com o que vem da [Bank-API](https://github.com/rodrigovart/Bank-API).
+BFF (backend for frontend) do [Bank](https://github.com/rodrigovart/Bank), um app de controle de finanças para iPhone. É a porta de entrada do app: cuida do acesso e monta as respostas das telas com o que vem da [Bank-API](https://github.com/rodrigovart/Bank-API).
 
 > **Aviso:** projeto de portfólio, em construção. Este repositório é público: nenhuma chave, endereço de servidor ou dado real entra aqui.
 
@@ -8,15 +8,16 @@ BFF (backend for frontend) do [Bank](https://github.com/rodrigovart/Bank), um ap
 Bank (iPhone) → Bank-BFF → Bank-API → banco de dados e Pluggy
 ```
 
-Hoje ele entrega as telas Início e Extrato. O app entra com uma chave provisória: o login vem antes de publicar.
+Hoje ele entrega as telas Início e Extrato. O iPhone entra pareado com o servidor, sem e-mail nem senha.
 
 A arquitetura é a hexagonal (portas e adaptadores). As camadas, o caminho dos dados e o porquê das escolhas estão em [docs/arquitetura.md](docs/arquitetura.md).
 
 ## Como rodar
 
-Precisa do Node na versão do [`.nvmrc`](.nvmrc) e da [Bank-API](https://github.com/rodrigovart/Bank-API) de pé.
+Precisa do Node na versão do [`.nvmrc`](.nvmrc) da [Bank-API](https://github.com/rodrigovart/Bank-API) de pé e do PostgreSQL 18.
 
 ```bash
+createdb bank_bff && createdb bank_bff_test
 npm ci
 cp .env.example .env   # e preencha
 npm run dev
@@ -27,18 +28,30 @@ curl http://127.0.0.1:3000/health
 |---|---|
 | `npm run dev` | Sobe o servidor e reinicia quando um arquivo muda |
 | `npm start` | Sobe o servidor |
+| `npm run pair` | Gera o código para parear um aparelho |
+| `npm run devices` | Mostra os aparelhos pareados. Com `-- remove <id>`, cancela um |
 | `npm test` | Roda os testes |
 | `npm run check` | Lint, tipos e testes, como no CI |
 | `npm run format` | Formata o código |
+
+## Pareamento
+
+1. No servidor, `npm run pair` mostra um código de 12 caracteres. Ele vale uma vez, por 10 minutos, e cancela o anterior.
+2. O app envia o código e o nome do aparelho para `POST /v1/devices` e recebe a chave daquele aparelho. Ela só aparece nessa resposta.
+3. Toda chamada leva `Authorization: Bearer <chave>`. A chave vence após 90 dias sem uso.
+4. Aparelho perdido: `npm run devices` mostra o id, e `npm run devices -- remove <id>` cancela a chave na hora.
+
+No banco de dados ficam só o nome, as datas e o resumo (hash) da chave.
 
 ## Rotas
 
 Com `DOCS=true` no `.env`, a documentação interativa abre em <http://127.0.0.1:3000/docs>, e o arquivo OpenAPI, em `/docs/json`. Ela é gerada dos schemas das rotas e só liga na própria máquina.
 
-Todas pedem `Authorization: Bearer <APP_KEY>`, menos `/health` e a página `/docs`. Dinheiro em centavos, dias em `AAAA-MM-DD`.
+Todas pedem a chave de um aparelho pareado, menos `/health`, o pareamento e a página `/docs`. Dinheiro em centavos, dias em `AAAA-MM-DD`.
 
 | Rota | Tela | Devolve |
 |---|---|---|
+| `POST /v1/devices` | Pareamento | A chave do aparelho, em troca do código |
 | `GET /v1/home` | Início | Somas do mês atual, total das contas e, por banco, a situação, as contas e os cartões com a próxima fatura |
 | `GET /v1/statement?month=AAAA-MM` | Extrato | Somas do mês e os lançamentos por dia, com banco, parcela e propósito |
 
@@ -54,7 +67,7 @@ Cada PR passa pelo CI, por uma revisão automática e por um QA, que sobe a Bank
 
 ## Roadmap
 
-- [ ] Login do app
+- [x] Pareamento do aparelho
 - [x] Cliente da Bank-API
 - [x] Início e Extrato
 - [ ] Categorias

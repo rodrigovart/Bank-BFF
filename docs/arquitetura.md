@@ -1,14 +1,15 @@
 # Arquitetura do Bank-BFF
 
-O Bank-BFF segue o padrão **backend for frontend**: um servidor feito para um app só, que entrega a cada tela a resposta de que ela precisa. Por dentro, usa a **arquitetura hexagonal** (portas e adaptadores), como a [Bank-API](https://github.com/rodrigovart/Bank-API), em uma versão menor: aqui não há regra de negócio nem armazenamento de dados financeiros.
+O Bank-BFF segue o padrão **backend for frontend**: um servidor feito para um app só, que entrega a cada tela a resposta de que ela precisa. Por dentro, usa a **arquitetura hexagonal** (portas e adaptadores), como a [Bank-API](https://github.com/rodrigovart/Bank-API), em uma versão menor: aqui não há regra de negócio nem armazenamento de dados financeiros, só dos aparelhos pareados.
 
-> Existem as telas Início e Extrato. O login ainda não: o app apresenta uma chave provisória, que serve só enquanto o BFF atende a própria máquina.
+> Existem as telas Início e Extrato. O app entra com a chave que recebeu ao parear o aparelho.
 
 ## O sistema
 
 ```mermaid
 flowchart LR
   App["Bank<br>(iPhone)"] --> BFF["Bank-BFF<br>sessão e telas"]
+  BFF --> Devices[("Aparelhos")]
   BFF --> API["Bank-API<br>regras e dados"]
   API --> DB[("Banco de dados")]
   API --> Pluggy["Pluggy<br>(Open Finance)"]
@@ -16,7 +17,7 @@ flowchart LR
 
 | Serviço | Responsabilidade | Não faz |
 |---|---|---|
-| **Bank-BFF** | Login do app e respostas prontas para cada tela | Regra de negócio, armazenamento, Pluggy |
+| **Bank-BFF** | Pareamento do aparelho e respostas prontas para cada tela | Regra de negócio, armazenamento de dado financeiro, Pluggy |
 | **Bank-API** | Regras, armazenamento e integrações | Sessão do app, formato de tela |
 
 O app só conhece o BFF. A Bank-API pode mudar sem quebrar o app já instalado, porque o contrato com ele fica aqui.
@@ -27,6 +28,8 @@ O app só conhece o BFF. A Bank-API pode mudar sem quebrar o app já instalado, 
 flowchart LR
   Rotas["routes/<br>entrada e sessão"] --> Telas["screens/<br>montagem das telas"]
   Telas --> Porta["Porta (contrato)"]
+  Rotas --> Aparelhos["devices/<br>contrato dos aparelhos"]
+  Banco["adapters/database/<br>PostgreSQL"] -. implementa .-> Aparelhos
   Cliente["adapters/bank-api/<br>cliente HTTP"] -. implementa .-> Porta
 ```
 
@@ -36,6 +39,8 @@ flowchart LR
 | **Montagem** | Junta e formata os dados de uma tela, em TypeScript puro |
 | **Porta** | Contrato que a montagem pede, como "saldo e situação dos bancos" |
 | **Cliente da Bank-API** | Cumpre a porta por HTTP, com tempo limite e tratamento de falha |
+| **Aparelhos** | Contrato do pareamento, e como o código e a chave são gerados |
+| **Banco de dados** | Cumpre esse contrato: gasta o código, confere e cancela a chave |
 | **`server.ts`** | Lê o ambiente e liga cada porta ao seu adaptador |
 
 ### Pastas
@@ -47,7 +52,10 @@ src/
   config.ts          lê e valida o ambiente                 (existe)
   routes/            entrada e sessão                       (existe)
   screens/           montagem das telas e portas            (existe)
+  devices/           contrato dos aparelhos, código e chave (existe)
+  commands/          `pair` e `devices`, para quem administra (existe)
   adapters/
+    database/        aparelhos no PostgreSQL              (existe)
     bank-api/        cliente da Bank-API                    (existe)
 test/
 ```
@@ -83,12 +91,14 @@ Se uma parte falhar, a tela recebe o resto, com o aviso do que faltou e de quand
 | Resposta por tela | O app faz uma chamada em vez de várias, e não refaz contas | Tela nova pode pedir mudança aqui |
 | Somas da tela aqui, e o que é gasto na API | A regra vale para qualquer tela; a soma depende de qual tela pede | Mudar o que é gasto é um PR lá |
 | O Extrato vem com o mês inteiro | As somas já precisam de todos os lançamentos do mês, e o app busca dentro dele | Um mês com mais de 10 mil lançamentos vira erro, e não uma lista cortada |
-| Uma chave para o app e outra para a API | Quem extrair a do app não alcança a API | Duas chaves para guardar |
+| Uma chave por aparelho e outra para a API | Quem extrair a do aparelho não alcança a API, e dá para cancelar só um | O BFF precisa de um banco de dados |
+| Pareamento, e não senha | O app atende uma pessoa. Não há senha para vazar nem recuperar | Parear pede acesso ao servidor |
+| O Face ID não entra no contrato | Ele acontece dentro do iPhone, e o servidor não teria como conferir. Lá, protege a chave guardada | O servidor confia na chave, e não em quem segura o aparelho |
+| Código longo, sem limite de erros | Com limite, qualquer um erraria de propósito para impedir o pareamento | 12 caracteres para digitar, uma vez |
 | Fastify, e não NestJS | Pequeno, com validação por schema e testes sem abrir porta | A organização depende deste documento e da revisão |
 | Node roda o TypeScript direto | Sem etapa de compilação. O que é testado é o que vai para produção | Não dá para usar `enum` nem `namespace` |
 | `node:test` e Biome | Menos dependências para vigiar | Menos plugins que Jest e ESLint |
 
 ## Ainda em aberto
 
-- Forma de login do app.
 - Hospedagem.
