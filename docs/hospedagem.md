@@ -160,10 +160,16 @@ gcloud run services add-iam-policy-binding bank-bff --region=$L \
   --member=$(conta bank-guarda) --role=projects/$P/roles/fecharAcesso
 ```
 
-O BFF nasce fechado. Abrir é o último passo, depois da lista do fim desta página. O mesmo comando reabre depois que o guarda fecha, e `remove-iam-policy-binding`, com as mesmas opções, fecha à mão:
+O BFF nasce fechado. Abrir é o último passo, depois da lista do fim desta página. Para abrir, ou reabrir depois que o guarda fechou:
 
 ```bash
 gcloud run services add-iam-policy-binding bank-bff --region=$L --member=allUsers --role=roles/run.invoker
+```
+
+Para fechar à mão:
+
+```bash
+gcloud run services remove-iam-policy-binding bank-bff --region=$L --member=allUsers --role=roles/run.invoker
 ```
 
 Para mandar ao guarda um aviso de teste, abaixo do orçamento. Com `costAmount` acima de `budgetAmount`, ele fecha o BFF de verdade:
