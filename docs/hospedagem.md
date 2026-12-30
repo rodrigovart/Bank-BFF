@@ -1,6 +1,6 @@
 # Hospedagem
 
-O plano é rodar no Google Cloud Run, em São Paulo, com o PostgreSQL no Neon. **Nada está publicado ainda.** Este documento diz quais são as peças, o que cada uma recebe e o que conferir antes de abrir. Os comandos entram aqui quando a conta existir, já testados.
+Os servidores rodam no Google Cloud Run, em São Paulo, com o PostgreSQL no Neon. **O Bank-BFF ainda está fechado para a internet.** Este documento diz quais são as peças, o que cada uma recebe, como criar tudo do zero e o que conferir antes de abrir.
 
 ```mermaid
 flowchart LR
@@ -38,6 +38,136 @@ O orçamento do Google avisa várias vezes por dia quanto o mês já custou. Qua
 - Risco aceito: a permissão de mudar o acesso também serviria para abrir. Quem garante que ele só fecha é o código. Ele não atende a internet, só lê dois números do aviso e só alcança o BFF, que já é público e continua pedindo a chave do aparelho.
 - As tarefas diárias continuam. O gasto delas é pequeno e não depende de quem está na internet.
 
+## Criar do zero
+
+Os comandos abaixo criaram o ambiente atual. Entre na conta com `gcloud auth login` e troque os valores do primeiro bloco. As permissões novas levam cerca de um minuto para valer: até lá, uma chamada pode receber 403.
+
+### 1. Base e orçamento
+
+O orçamento vem antes de tudo que gasta.
+
+```bash
+export CLOUDSDK_CORE_PROJECT=meu-projeto
+P=$CLOUDSDK_CORE_PROJECT
+L=southamerica-east1
+FATURAMENTO=000000-000000-000000
+conta() { echo "serviceAccount:$1@$P.iam.gserviceaccount.com"; }
+
+gcloud services enable run.googleapis.com cloudscheduler.googleapis.com secretmanager.googleapis.com \
+  artifactregistry.googleapis.com cloudbuild.googleapis.com pubsub.googleapis.com \
+  billingbudgets.googleapis.com monitoring.googleapis.com iam.googleapis.com \
+  cloudresourcemanager.googleapis.com cloudbilling.googleapis.com
+
+gcloud pubsub topics create orcamento
+gcloud billing budgets create --billing-account=$FATURAMENTO --display-name=Bank \
+  --budget-amount=20BRL --calendar-period=month --filter-projects=projects/$P \
+  --threshold-rule=percent=0.5 --threshold-rule=percent=0.9 --threshold-rule=percent=1.0 \
+  --notifications-rule-pubsub-topic=projects/$P/topics/orcamento
+```
+
+### 2. Contas, cofre e imagens
+
+```bash
+for nome in bank-bff bank-api bank-sincronizar bank-backup bank-guarda bank-agendador bank-aviso bank-construtor; do
+  gcloud iam service-accounts create $nome
+done
+
+for nome in api-database-url bff-database-url service-key pluggy-client-id pluggy-client-secret pluggy-item-ids; do
+  gcloud secrets create $nome --replication-policy=user-managed --locations=$L
+done
+openssl rand -hex 32 | tr -d '\n' | gcloud secrets versions add service-key --data-file=-
+
+ler() { gcloud secrets add-iam-policy-binding $1 --member=$(conta $2) --role=roles/secretmanager.secretAccessor; }
+ler bff-database-url bank-bff
+ler service-key bank-bff
+
+gcloud artifacts repositories create bank --location=$L --repository-format=docker
+gcloud artifacts repositories add-iam-policy-binding bank --location=$L \
+  --member=$(conta bank-construtor) --role=roles/artifactregistry.writer
+gcloud projects add-iam-policy-binding $P --member=$(conta bank-construtor) \
+  --role=roles/logging.logWriter --condition=None
+```
+
+Os outros valores entram pela entrada do comando, nunca como argumento, que ficaria no histórico do terminal:
+
+```bash
+read -rs valor && printf %s "$valor" | gcloud secrets versions add bff-database-url --data-file=-; unset valor
+```
+
+No Neon, cada serviço tem o próprio banco e o próprio usuário. Com o dono do projeto, para `bank_bff` e depois para `bank_api`:
+
+```sql
+CREATE ROLE bank_bff LOGIN PASSWORD '...';
+GRANT bank_bff TO CURRENT_USER;
+CREATE DATABASE bank_bff;
+ALTER DATABASE bank_bff OWNER TO bank_bff;
+REVOKE ALL ON DATABASE bank_bff FROM PUBLIC;
+```
+
+### 3. Construir a imagem
+
+O Google constrói a partir da tag publicada, e não do que está no computador. Salve como `construir.yaml`:
+
+```yaml
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, --tag, $_IMAGEM, .]
+images: [$_IMAGEM]
+serviceAccount: projects/$PROJECT_ID/serviceAccounts/bank-construtor@$PROJECT_ID.iam.gserviceaccount.com
+options:
+  logging: CLOUD_LOGGING_ONLY
+```
+
+```bash
+VERSAO=0.3.0
+IMAGEM=$L-docker.pkg.dev/$P/bank/bank-bff:$VERSAO
+gcloud builds submit https://github.com/rodrigovart/Bank-BFF --git-source-revision=v$VERSAO \
+  --config=construir.yaml --substitutions=_IMAGEM=$IMAGEM
+```
+
+### 4. Guarda de gasto
+
+```bash
+gcloud run deploy bank-guarda --region=$L --image=$IMAGEM \
+  --service-account=bank-guarda@$P.iam.gserviceaccount.com \
+  --command=node --args=src/spending-guard.ts \
+  --set-env-vars=BFF_SERVICE=projects/$P/locations/$L/services/bank-bff \
+  --no-allow-unauthenticated --ingress=internal --max-instances=1 --memory=512Mi --cpu=1
+gcloud run services add-iam-policy-binding bank-guarda --region=$L \
+  --member=$(conta bank-aviso) --role=roles/run.invoker
+
+GUARDA=$(gcloud run services describe bank-guarda --region=$L --format='value(status.url)')
+gcloud pubsub subscriptions create orcamento-guarda --topic=orcamento --push-endpoint=$GUARDA/ \
+  --push-auth-service-account=bank-aviso@$P.iam.gserviceaccount.com --push-auth-token-audience=$GUARDA \
+  --ack-deadline=60 --min-retry-delay=60s --max-retry-delay=600s --expiration-period=never
+```
+
+### 5. Bank-API e Bank-BFF
+
+Primeiro a Bank-API e as tarefas, pelo [guia de lá](https://github.com/rodrigovart/Bank-API/blob/develop/docs/hospedagem.md). Depois:
+
+```bash
+API=$(gcloud run services describe bank-api --region=$L --format='value(status.url)')
+gcloud run deploy bank-bff --region=$L --image=$IMAGEM \
+  --service-account=bank-bff@$P.iam.gserviceaccount.com \
+  --set-secrets=DATABASE_URL=bff-database-url:1,BANK_API_KEY=service-key:1 \
+  --set-env-vars=BANK_API_URL=$API,BANK_API_IDENTITY=google,PROXY_HOPS=1 \
+  --no-allow-unauthenticated --max-instances=1 --memory=512Mi --cpu=1
+
+gcloud iam roles create fecharAcesso --project=$P --title="Fechar o acesso publico" --stage=GA \
+  --permissions=run.services.getIamPolicy,run.services.setIamPolicy
+gcloud run services add-iam-policy-binding bank-bff --region=$L \
+  --member=$(conta bank-guarda) --role=projects/$P/roles/fecharAcesso
+```
+
+O BFF nasce fechado. Abrir é o último passo, depois da lista do fim desta página.
+
+Para mandar ao guarda um aviso de teste, abaixo do orçamento:
+
+```bash
+gcloud pubsub topics publish orcamento --message='{"costAmount":0.01,"budgetAmount":20.0,"currencyCode":"BRL"}'
+```
+
 ## Parear o iPhone
 
 O código sai de um comando, e não de uma rota. Rode no seu computador com o endereço do banco publicado em um arquivo que o git ignora:
@@ -48,9 +178,12 @@ node --env-file=.env.producao src/commands/pair.ts
 
 ## Antes de abrir para a internet
 
-- [ ] Chamar a Bank-API de fora, sem identidade, e receber 403
-- [ ] Chamar o guarda de fora e receber 403
+- [x] Chamar a Bank-API de fora, sem identidade, e receber 403
+- [x] Chamar o guarda de fora e receber 404, porque ele só aceita chamadas de dentro do Google
+- [x] Mandar um aviso de teste abaixo do orçamento e ver o guarda responder 204
 - [ ] Mandar um aviso de teste acima do orçamento e ver o BFF fechar. Depois, reabrir
 - [ ] Fazer uma rajada de um aparelho e ver 429, com outra rede ainda atendida
 - [ ] Conferir no log que o endereço de quem chama é o real
-- [ ] Rodar a sincronização e o backup pelo agendador, e restaurar esse backup em um banco vazio
+- [x] Rodar a sincronização e o backup pelo agendador
+- [ ] Restaurar um backup com dados em um banco vazio
+- [ ] Ver o BFF buscar dados na Bank-API com um aparelho pareado
