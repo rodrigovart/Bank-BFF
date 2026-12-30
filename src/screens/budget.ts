@@ -28,7 +28,7 @@ export type Budget = {
   freeCents: number;
   /** Quanto gastar por dia até o fim do mês. `null` quando não sobrou nada. */
   freePerDayCents: number | null;
-  /** As duas primeiras, da mais usada para a menos usada. */
+  /** Todas as que estão perto do limite ou acima dele. Vai da mais usada para a menos usada, como `onTrack`. */
   nearLimit: BudgetLine[];
   onTrack: BudgetLine[];
   withoutLimit: BudgetLine[];
