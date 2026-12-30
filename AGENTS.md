@@ -28,7 +28,7 @@ rotas → montagem das telas → portas ← cliente da Bank-API
 - **Montagem** junta e formata os dados de uma tela. É TypeScript puro: não importa Fastify nem cliente HTTP.
 - **Porta** é o contrato que a montagem pede, pequeno, do tamanho de quem usa.
 - **Cliente da Bank-API** fica atrás da porta. Tem tempo limite e trata a falha.
-- **`server.ts`** é o único lugar que lê o ambiente e escolhe implementações.
+- **`server.ts`**, o guarda de gasto e os arquivos de `commands/` são os únicos que leem o ambiente e escolhem implementações.
 - Regra de negócio, armazenamento de dado financeiro e integração com terceiros são papel da Bank-API.
 
 Cada camada nasce com o primeiro código que precisa dela. Não peça camada, contrato ou padrão para algo que tem uma única implementação e nenhum teste que precise trocá-la.
@@ -41,6 +41,11 @@ Cada camada nasce com o primeiro código que precisa dela. Não peça camada, co
 - Erro no pareamento não invalida o código: qualquer um poderia errar de propósito e impedir o dono de entrar. O que protege é o tamanho dele.
 - A chave do aparelho vence após 90 dias sem uso, e outro comando a cancela na hora.
 - Código e chave de aparelho são guardados só como resumo (hash).
+- Cada origem tem um limite de chamadas por minuto, conferido antes do banco de dados. Só `/health` fica de fora. O limite é por origem, e nunca geral, para ninguém gastar o do dono.
+- O endereço de origem só sai do cabeçalho do proxy quando `PROXY_HOPS` diz quantos proxies existem. Sem isso, qualquer um escolheria o próprio endereço.
+- Publicada, a Bank-API não atende a internet: o BFF apresenta a identidade que a hospedagem dá a ele, e também a chave.
+- Banco de dados em outra máquina só com o certificado conferido (`sslmode=verify-full`).
+- O guarda de gasto é um serviço à parte, com a mesma imagem. Quando o gasto do mês chega ao orçamento, ele fecha o acesso público do BFF. Só fecha: não reabre, não apaga, não lê dado e não recebe chave do banco de dados nem da Bank-API.
 - O banco de dados do BFF guarda só os aparelhos, e é separado do da Bank-API. Dado financeiro não entra nele.
 - A página de documentação, `/docs`, não mostra dado nenhum, vem desligada, só liga com `HOST` local e só responde a nome local. Quem publica não a liga: um proxy na mesma máquina a exporia.
 - O que vem de fora é `unknown` até ser validado: corpo, query, ambiente e resposta de outro serviço.
