@@ -24,7 +24,7 @@ function checkAudit(pulls: unknown[], checkRuns: unknown[]) {
     writeFileSync(join(folder, "checks"), JSON.stringify({ check_runs: checkRuns }));
     const answers = `case "$*" in
   *commit-do-merge/pulls*) cat "${folder}/pulls" ;;
-  *commit-do-pr/check-runs*) cat "${folder}/checks" ;;
+  *commit-do-pr/check-runs*"check_name=Auditoria / Veredito"*) cat "${folder}/checks" ;;
   *) exit 1 ;;
 esac`;
     writeFileSync(join(folder, "gh"), `#!/bin/bash\n${answers}\n`, { mode: 0o755 });

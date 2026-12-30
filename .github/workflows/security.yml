@@ -3,6 +3,8 @@ name: Auditoria de segurança
 # Audita a versão inteira antes de ela ser gerada, em todo PR de release/* ou hotfix/* para a master.
 # O relatório sai em um comentário no PR. Não trava o merge: quem confere o veredito é o tag.yml.
 # O agente e as instruções dele vêm do Bank-Agents, no commit fixado abaixo, e não do código do PR.
+# Este arquivo, o tag.yml e o check-audit.sh vêm do PR: quem escreve no repositório e tem o merge aceito
+# conseguiria trocá-los ou levar o token. PR de fork não recebe o token, e fica sem veredito e sem versão.
 on:
   pull_request:
     branches: [master]
