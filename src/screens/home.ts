@@ -1,8 +1,10 @@
 import type { Bank, BankData, BankState, Bill } from "./bank-data.ts";
 import { bankName } from "./bank-names.ts";
+import { Directory } from "./directory.ts";
 import { dayIn, daysOf } from "./month.ts";
 import { type Part, Parts } from "./parts.ts";
-import { CURRENCY, type Summary, summarize } from "./summary.ts";
+import { CURRENCY } from "./summary.ts";
+import { type MonthSummary, summarizeTransactions } from "./transactions.ts";
 
 type HomeAccount = { id: string; name: string; currency: string; balanceCents: number };
 type HomeCard = {
@@ -25,7 +27,7 @@ type HomeBank = {
 
 export type Home = {
   month: string;
-  summary: Summary | null;
+  summary: MonthSummary | null;
   /** Soma das contas em real. */
   accountsTotalCents: number | null;
   banks: HomeBank[] | null;
@@ -38,15 +40,16 @@ export async function buildHome(data: BankData, now: Date): Promise<{ screen: Ho
   const month = today.slice(0, 7);
   const { from, to } = daysOf(month);
   const parts = new Parts();
-  const [transactions, banks] = await Promise.all([
+  const [transactions, banks, categories] = await Promise.all([
     parts.load("transactions", data.transactions(from, to)),
     parts.load("banks", data.banks()),
+    parts.load("categories", data.categories()),
   ]);
   const homeBanks = banks && (await Promise.all(banks.map((bank) => buildBank(bank, data, parts, today))));
 
   const screen: Home = {
     month,
-    summary: transactions && summarize(transactions),
+    summary: transactions && summarizeTransactions(transactions, new Directory(banks, categories)),
     accountsTotalCents: homeBanks && totalOf(homeBanks),
     banks: homeBanks,
     missing: parts.missing,

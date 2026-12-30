@@ -9,7 +9,25 @@ test("a documentação descreve todas as rotas, e as de dados pedem a chave", as
   const response = await app.inject("/docs/json");
   assert.equal(response.statusCode, 200);
   const { paths } = response.json<{ paths: Record<string, Record<string, Operation>> }>();
-  assert.deepEqual(Object.keys(paths).sort(), ["/health", "/v1/devices", "/v1/home", "/v1/statement"]);
+  assert.deepEqual(Object.keys(paths).sort(), [
+    "/health",
+    "/v1/budget",
+    "/v1/budget/categories/{id}",
+    "/v1/categories",
+    "/v1/categories/{id}",
+    "/v1/devices",
+    "/v1/entry-options",
+    "/v1/home",
+    "/v1/recurring-bills",
+    "/v1/recurring-bills/suggestion/dismissal",
+    "/v1/recurring-bills/{id}",
+    "/v1/recurring-bills/{id}/payment",
+    "/v1/statement",
+    "/v1/transactions",
+    "/v1/transactions/{id}",
+    "/v1/transactions/{id}/choices",
+    "/v1/year",
+  ]);
   for (const [path, operations] of Object.entries(paths)) {
     for (const operation of Object.values(operations)) {
       assert.ok(operation.summary, path);
