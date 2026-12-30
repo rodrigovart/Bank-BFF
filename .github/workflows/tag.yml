@@ -3,6 +3,7 @@ name: Tag
 # Toda entrada na master ganha uma tag em versionamento semântico.
 # Sem `concurrency`: o GitHub descartaria execuções na fila, e um commit ficaria sem tag.
 # Não espera o CI: a master só recebe release/* e hotfix/*, que já passaram por ele no PR.
+# A auditoria de segurança é conferida aqui: sem o veredito verde do commit do PR, a versão não é gerada.
 on:
   push:
     branches: [master]
@@ -11,8 +12,27 @@ permissions:
   contents: write
 
 jobs:
+  audit:
+    name: Conferir auditoria
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Conferir auditoria
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/check-audit.sh
+
   tag:
     name: Criar tag
+    needs: audit
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
