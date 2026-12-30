@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Fastify from "fastify";
-import { logBodies, MAX_BODY_BYTES } from "../src/routes/log-bodies.ts";
+import { logBodies, MAX_LINE_BYTES } from "../src/routes/log-bodies.ts";
 import { CODE, fakeData, loggedApp, TOKEN } from "./support/app.ts";
 
 const headers = { authorization: `Bearer ${TOKEN}` };
@@ -56,19 +56,41 @@ test("chave de aparelho e código de pareamento nunca vão para o log", async ()
   for (const secret of [TOKEN, CODE, opened.json().code, "chave-errada"]) assert.ok(!log.includes(secret));
 });
 
-test("resposta grande demais para um registro entra cortada", async () => {
+test("corpo grande demais para uma linha entra inteiro, em partes", async () => {
   const [first] = await fakeData.transactions("", "");
   assert.ok(first);
-  const description = "é".repeat(500);
+  const description = 'Açaí "da praça" 🍧 '.repeat(20);
   const many = Array.from({ length: 400 }, (_, i) => ({ ...first, id: `t${i}`, description }));
   const { app, lines } = loggedApp(true, { ...fakeData, transactions: async () => many });
   const response = await app.inject({ url: "/v1/statement?month=2026-01", headers });
 
-  assert.ok(Buffer.byteLength(response.payload) > MAX_BODY_BYTES);
-  const [entry] = bodiesIn(lines);
-  assert.equal(entry.responseBody.cutFromBytes, Buffer.byteLength(response.payload));
-  assert.ok(response.payload.startsWith(entry.responseBody.start.slice(0, -1)));
-  assert.ok(lines.every((line) => Buffer.byteLength(line) < 256_000));
+  const parts = bodiesIn(lines);
+  assert.ok(parts.length > 1);
+  assert.deepEqual(
+    parts.map(({ part, parts: total, status }) => [part, total, status]),
+    parts.map((_, i) => [i + 1, parts.length, 200]),
+  );
+  assert.deepEqual(JSON.parse(parts.map(({ text }) => text).join("")).responseBody, response.json());
+  assert.ok(lines.every((line) => Buffer.byteLength(line) <= MAX_LINE_BYTES));
+});
+
+test("o corte entre duas partes não quebra um emoji", async () => {
+  // Com um caractere a mais no segundo, algum corte cai no meio de um emoji se a conta for por metades.
+  const [first] = await fakeData.transactions("", "");
+  assert.ok(first);
+  const many = ["", "x"].map((start, i) => ({
+    ...first,
+    id: `t${i}`,
+    description: start + "😀".repeat(40_000),
+  }));
+  const { app, lines } = loggedApp(true, { ...fakeData, transactions: async () => many });
+  const response = await app.inject({ url: "/v1/statement?month=2026-01", headers });
+
+  const texts: string[] = bodiesIn(lines).map(({ text }) => text);
+  assert.ok(texts.length > 1);
+  assert.ok(texts.every((text) => text.isWellFormed()));
+  assert.deepEqual(JSON.parse(texts.join("")).responseBody, response.json());
+  assert.ok(lines.every((line) => Buffer.byteLength(line) <= MAX_LINE_BYTES));
 });
 
 test("CPF e campo de chave entram escondidos", async () => {
