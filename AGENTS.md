@@ -41,11 +41,11 @@ Cada camada nasce com o primeiro código que precisa dela. Não peça camada, co
 - Erro no pareamento não invalida o código: qualquer um poderia errar de propósito e impedir o dono de entrar. O que protege é o tamanho dele.
 - A chave do aparelho vence após 90 dias sem uso, e outro comando a cancela na hora.
 - Código e chave de aparelho são guardados só como resumo (hash).
-- Cada origem tem um limite de chamadas por minuto, conferido antes do banco de dados. Só `/health` fica de fora. O limite é por origem, e nunca geral, para ninguém gastar o do dono.
-- O endereço de origem só sai do cabeçalho do proxy quando `PROXY_HOPS` diz quantos proxies existem. Sem isso, qualquer um escolheria o próprio endereço.
+- Cada origem tem um limite de chamadas por minuto, conferido antes do banco de dados. Só `/health` fica de fora. O limite é por origem, e nunca geral, para ninguém gastar o do dono. A conta fica em memória, porque a hospedagem roda uma instância só.
+- O endereço de origem só sai do cabeçalho do proxy quando `PROXY_HOPS` diz quantos proxies existem. Sem isso, qualquer um escolheria o próprio endereço. Com `HOST` aberto para a rede, o servidor recusa subir sem `PROXY_HOPS`: atrás de um proxy não declarado, todos seriam uma origem só.
 - Publicada, a Bank-API não atende a internet: o BFF apresenta a identidade que a hospedagem dá a ele, e também a chave.
-- Banco de dados em outra máquina só com o certificado conferido (`sslmode=verify-full`).
-- O guarda de gasto é um serviço à parte, com a mesma imagem. Quando o gasto do mês chega ao orçamento, ele fecha o acesso público do BFF. Só fecha: não reabre, não apaga, não lê dado e não recebe chave do banco de dados nem da Bank-API.
+- Banco de dados em outra máquina só com o certificado conferido: a partida recusa `DATABASE_URL` com servidor que não seja local e `sslmode` diferente de `verify-full`.
+- O guarda de gasto é um serviço à parte, com a mesma imagem. Quando o gasto do mês chega ao orçamento, ele fecha o acesso público do BFF. Só fecha: não reabre, não apaga, não lê dado e não recebe chave do banco de dados nem da Bank-API. Ele não atende a internet: a hospedagem confere que quem chama é o aviso de orçamento. A permissão dele é só mudar o acesso do BFF. O aviso atrasa algumas horas, então o orçamento é um teto aproximado.
 - O banco de dados do BFF guarda só os aparelhos, e é separado do da Bank-API. Dado financeiro não entra nele.
 - A página de documentação, `/docs`, não mostra dado nenhum, vem desligada, só liga com `HOST` local e só responde a nome local. Quem publica não a liga: um proxy na mesma máquina a exporia.
 - O que vem de fora é `unknown` até ser validado: corpo, query, ambiente e resposta de outro serviço.
