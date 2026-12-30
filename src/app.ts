@@ -45,7 +45,10 @@ export function buildApp({
 
   if (docs) docsRoutes(app);
   app.register(healthRoutes);
-  app.register(async (openApp) => deviceRoutes(openApp, devices));
+  app.register(async (openApp) => {
+    deviceRoutes(openApp, devices);
+    screenRoutes(openApp, data, now);
+  });
   // Tudo que entrar neste bloco exige um aparelho pareado. Rota nova de tela nasce aqui dentro.
   app.register(async (protectedApp) => {
     // O iPhone guardaria a resposta em disco sozinho, e o app não deixa dado financeiro no aparelho.
@@ -55,7 +58,6 @@ export function buildApp({
     requireDevice(protectedApp, devices);
     protectedApp.register(async (bankApp) => {
       if (hasBodies) logBodies(bankApp);
-      screenRoutes(bankApp, data, now);
       changeRoutes(bankApp, changes);
     });
     // Fora do bloco acima: a resposta leva um código, que não pode ir para o log.
