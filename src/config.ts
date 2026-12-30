@@ -6,6 +6,8 @@ export const LOCAL_HOSTS = ["127.0.0.1", "localhost", "::1"];
 type ServerConfig = { host: string; port: number; logLevel: (typeof LOG_LEVELS)[number] };
 
 export type Config = ServerConfig & {
+  /** Registra no log o que as rotas de dados recebem e respondem, com saldo e lançamento. */
+  logBodies: boolean;
   /** Quantos proxies há na frente. Diz em que posição do cabeçalho está quem chamou de verdade. */
   proxyHops: number;
   bankApi: { url: string; key: string; hasGoogleIdentity: boolean };
@@ -61,13 +63,20 @@ export function loadConfig(env: NodeJS.ProcessEnv): Config {
   if (!/^[0-5]$/.test(rawHops)) throw new Error("PROXY_HOPS precisa ser um número de 0 a 5.");
   const proxyHops = Number(rawHops);
 
+  const logBodies = env.LOG_BODIES === "true";
   const docs = env.DOCS === "true";
   // Aberta para a rede, a página daria o mapa da API a qualquer um.
   if (docs && (!LOCAL_HOSTS.includes(server.host) || proxyHops > 0)) {
     throw new Error("DOCS só pode ser ligado quando HOST é a própria máquina, sem proxy na frente.");
   }
 
-  return { ...server, proxyHops, bankApi: { url, key, hasGoogleIdentity: identity === "google" }, docs };
+  return {
+    ...server,
+    logBodies,
+    proxyHops,
+    bankApi: { url, key, hasGoogleIdentity: identity === "google" },
+    docs,
+  };
 }
 
 /** À parte porque os comandos de aparelhos só precisam do banco de dados. */
