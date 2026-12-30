@@ -39,7 +39,6 @@ const ID = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 const SCREENS = [
   "/v1/home",
   "/v1/banks",
-  "/v1/statement/search?text=x",
   "/v1/statement?month=2026-01",
   "/v1/year",
   "/v1/budget",
@@ -130,7 +129,10 @@ test("a resposta leva todos os campos do contrato", async () => {
   });
 
   const get = async (url: string) => (await testApp().inject({ url, headers })).json();
-  const found = await get("/v1/statement/search?text=loja");
+  const search = { method: "POST", url: "/v1/statement/search", payload: { text: "loja" } } as const;
+  assert.equal((await testApp().inject(search)).statusCode, 401);
+  assert.equal((await testApp(broken).inject({ ...search, headers })).statusCode, 503);
+  const found = (await testApp().inject({ ...search, headers })).json();
   assert.deepEqual([found.hasMore, found.missing], [true, []]);
   assert.deepEqual(found.days, [
     { day: transaction.day, transactions: [{ ...transaction, source, category }] },
@@ -213,6 +215,8 @@ test("o que não existe mais é 404, e identificador estranho é 400", async () 
   assert.equal(await status("/v1/budget/categories/sumiu"), 404);
   assert.equal(await status(`/v1/transactions/urn:uuid:${ID}`), 400);
   assert.equal(await status("/v1/budget/categories/a'b"), 400);
-  assert.equal(await status("/v1/statement/search?text=%20"), 400);
-  assert.equal(await status("/v1/statement/search?text=a%00"), 400);
+  for (const text of [" ", "a\u0000", "x".repeat(101)]) {
+    const search = { method: "POST", url: "/v1/statement/search", payload: { text }, headers } as const;
+    assert.equal((await app.inject(search)).statusCode, 400);
+  }
 });

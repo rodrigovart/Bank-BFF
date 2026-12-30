@@ -13,7 +13,7 @@ import { Directory } from "../../src/screens/directory.ts";
 import { buildBanks, buildHome } from "../../src/screens/home.ts";
 import { dayIn, dayOf, daysOf, monthsUntil } from "../../src/screens/month.ts";
 import { buildRecurringBills } from "../../src/screens/recurring-bills.ts";
-import { buildStatement } from "../../src/screens/statement.ts";
+import { buildSearch, buildStatement } from "../../src/screens/statement.ts";
 import { summarizeTransactions } from "../../src/screens/transactions.ts";
 import { buildYear } from "../../src/screens/year.ts";
 import { fakeData, NOW } from "../support/app.ts";
@@ -346,4 +346,12 @@ test("os bancos mostram as contas e os cartões, e sem eles não há tela", asyn
   assert.equal(screen?.accountsTotalCents, home.screen.accountsTotalCents);
   assert.deepEqual((await buildBanks(failing("bills"), NOW)).screen?.missing, ["bills"]);
   assert.equal((await buildBanks(failing("banks"), NOW)).screen, null);
+});
+
+test("a busca aparece sem os bancos ou as categorias, mas não sem os lançamentos", async () => {
+  const { screen } = await buildSearch(failing("banks"), "loja");
+  assert.deepEqual(screen?.missing, ["banks"]);
+  assert.equal(screen?.days[0]?.transactions[0]?.source, null);
+  assert.deepEqual((await buildSearch(failing("categories"), "loja")).screen?.missing, ["categories"]);
+  assert.equal((await buildSearch(failing("search"), "loja")).screen, null);
 });

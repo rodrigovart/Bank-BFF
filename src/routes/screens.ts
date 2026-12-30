@@ -35,11 +35,6 @@ export function screenRoutes(app: FastifyInstance, data: BankData, now: () => Da
       ...more,
     },
   });
-  const describeQuery = (summary: string, response: object, query: Record<string, object>) =>
-    describe(summary, response, {
-      querystring: input(query),
-      response: { 200: response, 400: failures[400], 401: failures[401], 503: failures[503] },
-    });
   /** Com um parâmetro que pode vir errado ou apontar para o que não existe mais. */
   const describeOne = (summary: string, response: object, id: object) =>
     describe(summary, response, { params: input({ id }), response: { 200: response, ...failures } });
@@ -58,14 +53,28 @@ export function screenRoutes(app: FastifyInstance, data: BankData, now: () => Da
 
   app.get<{ Querystring: { month: string } }>(
     "/v1/statement",
-    describeQuery("Extrato de um mês, por dia", statementResponse, { month }),
+    describe("Extrato de um mês, por dia", statementResponse, {
+      querystring: input({ month }),
+      response: { 200: statementResponse, 400: failures[400], 401: failures[401], 503: failures[503] },
+    }),
     async (request, reply) => show(request, reply, await buildStatement(data, request.query.month, now())),
   );
 
-  app.get<{ Querystring: { text: string } }>(
+  // O que a pessoa procura diz muito sobre ela, e o endereço de uma chamada fica nos logs, aqui e na hospedagem.
+  app.post<{ Body: { text: string } }>(
     "/v1/statement/search",
-    describeQuery("Procura em todos os meses do Extrato", searchResponse, { text: searchText }),
-    async (request, reply) => show(request, reply, await buildSearch(data, request.query.text)),
+    {
+      bodyLimit: 1024,
+      ...describe(
+        "Procura em todos os meses do Extrato. Só lê: é `POST` para o texto não ir no endereço",
+        searchResponse,
+        {
+          body: input({ text: searchText }),
+          response: { 200: searchResponse, 400: failures[400], 401: failures[401], 503: failures[503] },
+        },
+      ),
+    },
+    async (request, reply) => show(request, reply, await buildSearch(data, request.body.text)),
   );
 
   app.get("/v1/year", describe("Os últimos 12 meses", yearResponse), async (request, reply) =>
