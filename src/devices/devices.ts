@@ -6,12 +6,14 @@ export type Device = { id: string; name: string; pairedAt: string; lastUsedAt: s
 export type Devices = {
   /** Abre um pareamento e devolve o código. O anterior, se havia, deixa de valer. */
   openPairing(): Promise<string>;
+  /** O mesmo, a pedido de um aparelho. `null` se ele foi cancelado enquanto pedia. */
+  openPairingFrom(token: string): Promise<string | null>;
   /** Troca o código pela chave de um aparelho novo, ou `null` se ele estiver errado, vencido ou usado. */
   pair(code: string, name: string): Promise<string | null>;
   /** Diz se a chave é de um aparelho pareado, e registra o uso. */
   authenticate(token: string): Promise<boolean>;
   list(): Promise<Device[]>;
-  /** Cancela a chave na hora. Diz se o aparelho existia. */
+  /** Cancela a chave na hora, e o código aberto junto: pode ter sido esse aparelho que o pediu. Diz se o aparelho existia. */
   remove(id: string): Promise<boolean>;
 };
 

@@ -39,6 +39,10 @@ export const changeResponses = {
   422: failure("O valor não serve, e a mensagem diz por quê."),
 };
 
+export const codeResponse = object({
+  code: about(text, "Pronto para a tela, como `ABCD-2345-EFGH`."),
+  expiresInSeconds: about(integer, "Em segundos, e não a hora: o relógio do aparelho pode estar errado."),
+});
 export const pairedResponse = object({ token: about(text, "A chave do aparelho.") });
 
 const missing = about(
