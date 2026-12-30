@@ -101,7 +101,7 @@ for (const [name, answer] of Object.entries({
 }
 
 test("a busca olha todos os meses e diz se há mais", async () => {
-  const { data, calls } = fakeApi(() => Response.json({ transactions: [transaction], next: "x" }));
+  const { data, calls } = fakeApi(() => Response.json({ transactions: [transaction], hasMore: true }));
   assert.deepEqual(await data.search("pão & café", 200), { transactions: [transaction], hasMore: true });
   assert.equal(calls.length, 1);
   assert.equal(calls[0]?.url.href, "http://127.0.0.1:3001/v1/transactions/search");

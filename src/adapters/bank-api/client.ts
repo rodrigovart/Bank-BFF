@@ -105,7 +105,7 @@ export function bankApi(
       const body = await bodyOf(response);
       return {
         transactions: body.objects("transactions").map(toTransaction),
-        hasMore: body.optionalText("next") !== null,
+        hasMore: body.flag("hasMore"),
       };
     },
 
