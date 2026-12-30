@@ -55,9 +55,13 @@ Todas pedem a chave de um aparelho pareado, menos `/health`, o pareamento e a p�
 | `GET /v1/home` | Início | Somas do mês atual, total das contas e, por banco, a situação, as contas e os cartões com a próxima fatura |
 | `GET /v1/statement?month=AAAA-MM` | Extrato | Somas do mês e os lançamentos por dia, com banco, parcela e propósito |
 
-Fatura paga e transferência entre contas próprias aparecem no Extrato, mas não entram nas somas. Se uma parte falhar, a resposta traz o resto e diz em `missing` o que faltou. Sem nada para mostrar, é 503.
+Fatura paga e transferência entre contas próprias aparecem no Extrato, mas não entram nas somas. Se uma parte falhar, a resposta traz o resto e diz em `missing` o que faltou. Sem nada para mostrar, é 503. Mais de 300 chamadas por minuto da mesma origem recebem 429.
 
 O Node roda o TypeScript direto, sem etapa de compilação. O `tsc` só confere os tipos.
+
+## Hospedagem
+
+O `Dockerfile` monta a imagem que vai para o ar, e o CI a constrói e liga a cada PR. As peças, as permissões e o guarda de gasto estão em [docs/hospedagem.md](docs/hospedagem.md).
 
 ## Processo
 
@@ -72,4 +76,5 @@ Cada PR passa pelo CI, por uma revisão automática e por um QA, que sobe a Bank
 - [x] Início e Extrato
 - [ ] Categorias
 - [ ] Detalhe da fatura
-- [ ] Hospedagem
+- [x] Preparação da hospedagem
+- [ ] Publicação

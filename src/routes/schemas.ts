@@ -24,6 +24,7 @@ export const failures = {
   400: failure("Parâmetro ausente ou fora do formato."),
   401: failure("Aparelho não pareado, cancelado ou há 90 dias sem uso."),
   code: failure("Código errado, vencido ou já usado."),
+  429: failure("Muitas chamadas seguidas da mesma origem. `retry-after` diz quantos segundos esperar."),
   503: failure(
     "A Bank-API ou o banco de dados não respondeu. Tente de novo: a chave ou o código continua valendo.",
   ),

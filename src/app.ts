@@ -1,14 +1,16 @@
-import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
+import Fastify, { type FastifyInstance } from "fastify";
 import type { Config } from "./config.ts";
 import type { Devices } from "./devices/devices.ts";
 import { requireDevice } from "./routes/authentication.ts";
 import { deviceRoutes } from "./routes/devices.ts";
 import { docsRoutes } from "./routes/docs.ts";
+import { hideInternalErrors } from "./routes/errors.ts";
 import { healthRoutes } from "./routes/health.ts";
+import { limitCalls } from "./routes/rate-limit.ts";
 import { screenRoutes } from "./routes/screens.ts";
 import type { BankData } from "./screens/bank-data.ts";
 
-type Dependencies = Pick<Config, "logLevel" | "docs"> & {
+type Dependencies = Pick<Config, "logLevel" | "docs" | "proxyHops"> & {
   data: BankData;
   devices: Devices;
   now?: () => Date;
@@ -18,21 +20,20 @@ type Dependencies = Pick<Config, "logLevel" | "docs"> & {
 export function buildApp({
   logLevel,
   docs,
+  proxyHops,
   data,
   devices,
   now = () => new Date(),
 }: Dependencies): FastifyInstance {
-  const app = Fastify({ logger: { level: logLevel } });
-
-  app.setErrorHandler<FastifyError>((error, request, reply) => {
-    const status = error.statusCode ?? 500;
-    if (status >= 400 && status < 500) {
-      return reply.code(status).send({ error: error.message });
-    }
-    // O detalhe fica no log: a mensagem interna pode revelar dado ou estrutura do servidor.
-    request.log.error(error);
-    return reply.code(500).send({ error: "Erro interno." });
+  const app = Fastify({
+    logger: { level: logLevel },
+    // Cada proxy acrescenta no fim da lista quem o chamou: o que vem antes disso pode ter sido inventado.
+    trustProxy: (_address, hop) => hop < proxyHops,
   });
+
+  hideInternalErrors(app);
+  // Antes de tudo que usa o banco de dados, inclusive a conferência da chave.
+  limitCalls(app, now);
 
   if (docs) docsRoutes(app);
   app.register(healthRoutes);

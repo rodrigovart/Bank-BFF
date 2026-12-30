@@ -52,4 +52,4 @@ export const fakeDevices: Devices = {
 };
 
 export const testApp = (data: BankData = fakeData, docs = false, devices: Devices = fakeDevices) =>
-  buildApp({ logLevel: "silent", docs, data, devices, now: () => NOW });
+  buildApp({ logLevel: "silent", docs, proxyHops: 0, data, devices, now: () => NOW });
