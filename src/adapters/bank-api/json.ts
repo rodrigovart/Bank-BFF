@@ -54,6 +54,12 @@ export class JsonObject {
     return this.optionalObject(field) ?? this.#missing(field);
   }
 
+  texts(field: string): string[] {
+    const list = this.#fields[field];
+    if (!Array.isArray(list) || !list.every((item) => typeof item === "string")) throw invalid(field);
+    return list;
+  }
+
   objects(field: string): JsonObject[] {
     const value = this.#fields[field];
     if (!Array.isArray(value)) throw invalid(field);

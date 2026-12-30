@@ -92,6 +92,19 @@ export function bankApi(
       throw new BankDataError("A paginação da Bank-API não terminou.");
     },
 
+    async months() {
+      return (await get("/v1/months")).texts("months");
+    },
+
+    async search(text, limit) {
+      const query = new URLSearchParams({ from: "0001-01-01", to: "9999-12-31", text, limit: `${limit}` });
+      const body = await get(`/v1/transactions?${query}`);
+      return {
+        transactions: body.objects("transactions").map(toTransaction),
+        hasMore: body.optionalText("next") !== null,
+      };
+    },
+
     async bills(cardId) {
       return (await get(`/v1/cards/${encodeURIComponent(cardId)}/bills`)).objects("bills").map(toBill);
     },

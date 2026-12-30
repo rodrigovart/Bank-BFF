@@ -2,12 +2,13 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { type BankData, BankDataError } from "../screens/bank-data.ts";
 import { buildBudget, buildCategoryBudget } from "../screens/budget.ts";
 import { buildEntryOptions, buildTransactionDetail } from "../screens/entry.ts";
-import { buildHome } from "../screens/home.ts";
+import { buildBanks, buildHome } from "../screens/home.ts";
 import { buildRecurringBills } from "../screens/recurring-bills.ts";
-import { buildStatement } from "../screens/statement.ts";
+import { buildSearch, buildStatement } from "../screens/statement.ts";
 import { buildYear } from "../screens/year.ts";
-import { categoryId, input, month, uuid } from "./inputs.ts";
+import { categoryId, input, month, searchText, uuid } from "./inputs.ts";
 import {
+  banksResponse,
   budgetResponse,
   categoriesResponse,
   categoryBudgetResponse,
@@ -16,6 +17,7 @@ import {
   homeResponse,
   protectedRoute,
   recurringBillsResponse,
+  searchResponse,
   statementResponse,
   transactionDetailResponse,
   yearResponse,
@@ -33,6 +35,11 @@ export function screenRoutes(app: FastifyInstance, data: BankData, now: () => Da
       ...more,
     },
   });
+  const describeQuery = (summary: string, response: object, query: Record<string, object>) =>
+    describe(summary, response, {
+      querystring: input(query),
+      response: { 200: response, 400: failures[400], 401: failures[401], 503: failures[503] },
+    });
   /** Com um parâmetro que pode vir errado ou apontar para o que não existe mais. */
   const describeOne = (summary: string, response: object, id: object) =>
     describe(summary, response, { params: input({ id }), response: { 200: response, ...failures } });
@@ -43,13 +50,22 @@ export function screenRoutes(app: FastifyInstance, data: BankData, now: () => Da
     return show(request, reply, { screen: isEmpty ? null : screen, failures });
   });
 
+  app.get(
+    "/v1/banks",
+    describe("As contas e os cartões de cada banco", banksResponse),
+    async (request, reply) => show(request, reply, await buildBanks(data, now())),
+  );
+
   app.get<{ Querystring: { month: string } }>(
     "/v1/statement",
-    describe("Extrato de um mês, por dia", statementResponse, {
-      querystring: input({ month }),
-      response: { 200: statementResponse, 400: failures[400], 401: failures[401], 503: failures[503] },
-    }),
-    async (request, reply) => show(request, reply, await buildStatement(data, request.query.month)),
+    describeQuery("Extrato de um mês, por dia", statementResponse, { month }),
+    async (request, reply) => show(request, reply, await buildStatement(data, request.query.month, now())),
+  );
+
+  app.get<{ Querystring: { text: string } }>(
+    "/v1/statement/search",
+    describeQuery("Procura em todos os meses do Extrato", searchResponse, { text: searchText }),
+    async (request, reply) => show(request, reply, await buildSearch(data, request.query.text)),
   );
 
   app.get("/v1/year", describe("Os últimos 12 meses", yearResponse), async (request, reply) =>

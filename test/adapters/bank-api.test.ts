@@ -99,3 +99,19 @@ for (const [name, answer] of Object.entries({
     });
   });
 }
+
+test("a busca olha todos os meses e diz se há mais", async () => {
+  const { data, calls } = fakeApi(() => Response.json({ transactions: [transaction], next: "x" }));
+  assert.deepEqual(await data.search("pão & café", 200), { transactions: [transaction], hasMore: true });
+  assert.equal(calls.length, 1);
+  const { searchParams } = new URL(String(calls[0]?.url));
+  assert.deepEqual(Object.fromEntries(searchParams), {
+    from: "0001-01-01",
+    to: "9999-12-31",
+    text: "pão & café",
+    limit: "200",
+  });
+  const months = fakeApi(() => Response.json({ months: ["2026-01"] }));
+  assert.deepEqual(await months.data.months(), ["2026-01"]);
+  await assert.rejects(fakeApi(() => Response.json({ months: [1] })).data.months(), BankDataError);
+});

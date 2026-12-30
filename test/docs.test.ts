@@ -11,6 +11,7 @@ test("a documentação descreve todas as rotas, e as de dados pedem a chave", as
   const { paths } = response.json<{ paths: Record<string, Record<string, Operation>> }>();
   assert.deepEqual(Object.keys(paths).sort(), [
     "/health",
+    "/v1/banks",
     "/v1/budget",
     "/v1/budget/categories/{id}",
     "/v1/categories",
@@ -23,6 +24,7 @@ test("a documentação descreve todas as rotas, e as de dados pedem a chave", as
     "/v1/recurring-bills/{id}",
     "/v1/recurring-bills/{id}/payment",
     "/v1/statement",
+    "/v1/statement/search",
     "/v1/transactions",
     "/v1/transactions/{id}",
     "/v1/transactions/{id}/choices",

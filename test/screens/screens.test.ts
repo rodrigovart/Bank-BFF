@@ -10,7 +10,7 @@ import {
 } from "../../src/screens/bank-data.ts";
 import { buildBudget, buildCategoryBudget } from "../../src/screens/budget.ts";
 import { Directory } from "../../src/screens/directory.ts";
-import { buildHome } from "../../src/screens/home.ts";
+import { buildBanks, buildHome } from "../../src/screens/home.ts";
 import { dayIn, dayOf, daysOf, monthsUntil } from "../../src/screens/month.ts";
 import { buildRecurringBills } from "../../src/screens/recurring-bills.ts";
 import { buildStatement } from "../../src/screens/statement.ts";
@@ -51,7 +51,7 @@ test("o que não conta e outra moeda ficam fora das somas", () => {
     ],
     spendingBySource: [
       { source: null, amountCents: 350 },
-      { source: { id: null, kind: "cash", name: "Dinheiro" }, amountCents: 7 },
+      { source: { id: null, kind: "cash", name: "Dinheiro", bankName: null }, amountCents: 7 },
     ],
   });
 });
@@ -130,7 +130,11 @@ test("o Extrato agrupa por dia, na ordem recebida", async () => {
     item({ id: "2", day: "2026-01-10" }),
     item({ id: "1", day: "2026-01-10" }),
   ];
-  const { screen } = await buildStatement({ ...fakeData, transactions: async () => transactions }, "2026-01");
+  const { screen } = await buildStatement(
+    { ...fakeData, transactions: async () => transactions },
+    "2026-01",
+    NOW,
+  );
   assert.deepEqual(
     screen?.days.map(({ day, transactions: items }) => [day, items.map(({ id }) => id)]),
     [
@@ -141,10 +145,10 @@ test("o Extrato agrupa por dia, na ordem recebida", async () => {
 });
 
 test("sem os bancos, o Extrato só não diz de onde é cada lançamento", async () => {
-  const { screen } = await buildStatement(failing("banks"), "2026-01");
+  const { screen } = await buildStatement(failing("banks"), "2026-01", NOW);
   assert.deepEqual(screen?.missing, ["banks"]);
   assert.equal(screen?.days[0]?.transactions[0]?.source, null);
-  assert.equal((await buildStatement(failing("transactions"), "2026-01")).screen, null);
+  assert.equal((await buildStatement(failing("transactions"), "2026-01", NOW)).screen, null);
 });
 
 test("duas contas do mesmo banco levam o nome delas, e a que saiu não pode ser escolhida", () => {
@@ -325,4 +329,21 @@ test("o ano compara só os meses fechados, desde o primeiro com lançamento", as
     ],
   );
   assert.equal((await buildYear(failing("totals"), NOW)).screen, null);
+});
+
+test("o Extrato oferece os meses com lançamento e o atual", async () => {
+  const months = async () => ["2026-03", "2026-01", "2025-11"];
+  const { screen } = await buildStatement({ ...fakeData, months }, "2025-11", NOW);
+  assert.deepEqual(screen?.months, ["2026-03", "2026-01", "2025-11"]);
+  const partial = await buildStatement(failing("months"), "2025-11", NOW);
+  assert.deepEqual([partial.screen?.months, partial.screen?.missing], [["2026-01"], ["months"]]);
+});
+
+test("os bancos mostram as contas e os cartões, e sem eles não há tela", async () => {
+  const { screen } = await buildBanks(fakeData, NOW);
+  const home = await buildHome(fakeData, NOW);
+  assert.deepEqual(screen?.banks, home.screen.banks);
+  assert.equal(screen?.accountsTotalCents, home.screen.accountsTotalCents);
+  assert.deepEqual((await buildBanks(failing("bills"), NOW)).screen?.missing, ["bills"]);
+  assert.equal((await buildBanks(failing("banks"), NOW)).screen, null);
 });

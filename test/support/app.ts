@@ -46,6 +46,8 @@ export const fakeData: BankData = {
     },
   ],
   bills: async () => [{ dueDay: "2026-02-05", totalCents: 1000, currency: "BRL" }],
+  months: async () => ["2025-11"],
+  search: async () => ({ transactions: await fakeData.transactions("", ""), hasMore: true }),
   transaction: async (id) => {
     const [transaction] = await fakeData.transactions("", "");
     return transaction ? { transaction: { ...transaction, id }, placeCategoryId: "rent" } : null;

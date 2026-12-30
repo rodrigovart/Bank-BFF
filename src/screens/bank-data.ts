@@ -77,6 +77,10 @@ export interface BankData {
   /** Do mais novo ao mais antigo, com as duas pontas do período incluídas. */
   transactions(from: string, to: string): Promise<Transaction[]>;
   bills(cardId: string): Promise<Bill[]>;
+  /** Os que têm lançamento. */
+  months(): Promise<string[]>;
+  /** Em todos os meses, no nome e na categoria. Do mais novo ao mais antigo, até `limit`. */
+  search(text: string, limit: number): Promise<{ transactions: Transaction[]; hasMore: boolean }>;
   /** `null` quando não existe. */
   transaction(id: string): Promise<{ transaction: Transaction; placeCategoryId: string | null } | null>;
   /** Com os dois meses incluídos. */

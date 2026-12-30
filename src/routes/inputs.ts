@@ -6,6 +6,12 @@ export const month = {
   pattern: "^20\\d{2}-(0[1-9]|1[0-2])$",
   description: "Em `AAAA-MM`.",
 } as const;
+/** Precisa ter algo além de espaço. O caractere nulo, o banco de dados recusa. */
+export const searchText = {
+  type: "string",
+  maxLength: 100,
+  pattern: "^[^\\u0000]*[^\\s\\u0000][^\\u0000]*$",
+} as const;
 const day = { type: "string", format: "date", pattern: "^(?!0000)" } as const;
 /** O formato `uuid` do validador também aceita `urn:uuid:…`, que a Bank-API recusa. */
 export const uuid = {

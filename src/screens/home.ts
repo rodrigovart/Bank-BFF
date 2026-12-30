@@ -45,7 +45,7 @@ export async function buildHome(data: BankData, now: Date): Promise<{ screen: Ho
     parts.load("banks", data.banks()),
     parts.load("categories", data.categories()),
   ]);
-  const homeBanks = banks && (await Promise.all(banks.map((bank) => buildBank(bank, data, parts, today))));
+  const homeBanks = banks && (await buildAll(banks, data, parts, today));
 
   const screen: Home = {
     month,
@@ -56,6 +56,24 @@ export async function buildHome(data: BankData, now: Date): Promise<{ screen: Ho
   };
   return { screen, failures: parts.failures };
 }
+
+export type BanksScreen = { accountsTotalCents: number; banks: HomeBank[]; missing: Part[] };
+
+/** Bancos: as contas e os cartões de cada um hoje. Sem eles não há tela: `null`. */
+export async function buildBanks(
+  data: BankData,
+  now: Date,
+): Promise<{ screen: BanksScreen | null; failures: string[] }> {
+  const parts = new Parts();
+  const banks = await parts.load("banks", data.banks());
+  if (banks === null) return { screen: null, failures: parts.failures };
+  const all = await buildAll(banks, data, parts, dayIn(now));
+  const screen = { accountsTotalCents: totalOf(all), banks: all, missing: parts.missing };
+  return { screen, failures: parts.failures };
+}
+
+const buildAll = (banks: Bank[], data: BankData, parts: Parts, today: string) =>
+  Promise.all(banks.map((bank) => buildBank(bank, data, parts, today)));
 
 const totalOf = (banks: HomeBank[]) =>
   banks
