@@ -1,0 +1,6 @@
+# Só entra o que a imagem usa. Assim, um .env nunca vai junto.
+*
+!package.json
+!package-lock.json
+!.npmrc
+!src

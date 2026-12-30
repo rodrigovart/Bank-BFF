@@ -6,6 +6,7 @@ import {
   type Bill,
   type Transaction,
 } from "../../screens/bank-data.ts";
+import type { Identity } from "../google/metadata.ts";
 import { JsonObject } from "./json.ts";
 
 /** Vale para a leitura inteira, com todas as páginas. A tela está esperando: melhor dizer o que faltou. */
@@ -15,12 +16,20 @@ const MAX_PAGES = 20;
 
 export type BankApiAccess = { url: string; key: string };
 
-export function bankApi({ url, key }: BankApiAccess, fetcher: typeof fetch = fetch): BankData {
+/** `identity` existe quando a hospedagem só deixa entrar serviço conhecido. A chave continua indo junto. */
+export function bankApi(
+  { url, key }: BankApiAccess,
+  fetcher: typeof fetch = fetch,
+  identity?: Identity,
+): BankData {
   async function get(path: string, signal = AbortSignal.timeout(TIMEOUT_MS)): Promise<JsonObject> {
     let response: Response;
     try {
+      const headers: Record<string, string> = { authorization: `Bearer ${key}` };
+      // O Cloud Run confere este cabeçalho e entrega o outro intacto.
+      if (identity) headers["x-serverless-authorization"] = `Bearer ${await identity()}`;
       response = await fetcher(new URL(path, url), {
-        headers: { authorization: `Bearer ${key}` },
+        headers,
         // Um redirecionamento levaria a chave para outro endereço.
         redirect: "error",
         signal,

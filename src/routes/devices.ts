@@ -28,7 +28,13 @@ export function deviceRoutes(app: FastifyInstance, devices: Devices): void {
             },
           },
         },
-        response: { 201: pairedResponse, 400: failures[400], 401: failures.code, 503: failures[503] },
+        response: {
+          201: pairedResponse,
+          400: failures[400],
+          401: failures.code,
+          429: failures[429],
+          503: failures[503],
+        },
       },
     },
     async ({ body, log }, reply) => {

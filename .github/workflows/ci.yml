@@ -44,5 +44,30 @@ jobs:
           TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/bank_bff_test
         run: npm run check
 
+      # A imagem é o que vai para o ar: precisa ligar, atender e fechar direito, e não só construir.
+      - name: Construir a imagem
+        run: docker build --tag bank-bff .
+
+      - name: Ligar a imagem
+        run: |
+          docker run --detach --name bff --network host \
+            --env PORT=8080 --env PROXY_HOPS=1 --env BANK_API_URL=http://127.0.0.1:3001 \
+            --env BANK_API_KEY=chave-falsa-de-teste-com-32-caracteres \
+            --env DATABASE_URL=postgresql://postgres@127.0.0.1:5432/bank_bff_test bank-bff
+          docker run --detach --name guarda --network host --env PORT=8081 \
+            --env BFF_SERVICE=projects/p/locations/l/services/s bank-bff node src/spending-guard.ts
+          retry=(--silent --show-error --fail --retry 20 --retry-delay 1 --retry-connrefused --max-time 40)
+          curl "${retry[@]}" http://127.0.0.1:8080/health
+          data=$(printf '{"costAmount":1,"budgetAmount":20}' | base64 --wrap 0)
+          curl "${retry[@]}" --json "{\"message\":{\"data\":\"$data\"}}" http://127.0.0.1:8081/
+          [ "$(docker exec bff id -u)" != 0 ]
+          docker exec bff sh -c '[ ! -e .env ] && [ ! -e test ] && [ ! -e node_modules/typescript ]'
+          docker stop bff guarda
+          [ "$(docker inspect --format '{{.State.ExitCode}}' bff guarda | sort -u)" = 0 ]
+
+      - name: Log da imagem
+        if: failure()
+        run: for name in bff guarda; do docker logs "$name" || true; done
+
       - name: Conferir os scripts
         run: git ls-files -z '*.sh' | xargs -0 shellcheck --severity=warning

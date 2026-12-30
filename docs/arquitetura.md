@@ -41,6 +41,7 @@ flowchart LR
 | **Cliente da Bank-API** | Cumpre a porta por HTTP, com tempo limite e tratamento de falha |
 | **Aparelhos** | Contrato do pareamento, e como o código e a chave são gerados |
 | **Banco de dados** | Cumpre esse contrato: gasta o código, confere e cancela a chave |
+| **Guarda de gasto** | Serviço à parte, com a mesma imagem. Fecha o acesso público quando o mês chega ao orçamento |
 | **`server.ts`** | Lê o ambiente e liga cada porta ao seu adaptador |
 
 ### Pastas
@@ -48,15 +49,18 @@ flowchart LR
 ```
 src/
   server.ts          partida e escolha das implementações   (existe)
+  spending-guard.ts  partida do guarda de gasto             (existe)
   app.ts             monta o Fastify e trata os erros       (existe)
   config.ts          lê e valida o ambiente                 (existe)
   routes/            entrada e sessão                       (existe)
   screens/           montagem das telas e portas            (existe)
   devices/           contrato dos aparelhos, código e chave (existe)
+  spending/          decisão do guarda de gasto             (existe)
   commands/          `pair` e `devices`, para quem administra (existe)
   adapters/
     database/        aparelhos no PostgreSQL              (existe)
     bank-api/        cliente da Bank-API                    (existe)
+    google/          identidade e acesso público            (existe)
 test/
 ```
 
@@ -95,10 +99,12 @@ Se uma parte falhar, a tela recebe o resto, com o aviso do que faltou e de quand
 | Pareamento, e não senha | O app atende uma pessoa. Não há senha para vazar nem recuperar | Parear pede acesso ao servidor |
 | O Face ID não entra no contrato | Ele acontece dentro do iPhone, e o servidor não teria como conferir. Lá, protege a chave guardada | O servidor confia na chave, e não em quem segura o aparelho |
 | Código longo, sem limite de erros | Com limite, qualquer um erraria de propósito para impedir o pareamento | 12 caracteres para digitar, uma vez |
+| Limite por origem em memória | Não pede outro serviço, e só uma instância roda | Recomeça quando o servidor reinicia |
+| O guarda fecha o acesso, e não o faturamento | Desligar o faturamento pode apagar recursos de vez | As tarefas diárias continuam gastando um pouco |
 | Fastify, e não NestJS | Pequeno, com validação por schema e testes sem abrir porta | A organização depende deste documento e da revisão |
 | Node roda o TypeScript direto | Sem etapa de compilação. O que é testado é o que vai para produção | Não dá para usar `enum` nem `namespace` |
 | `node:test` e Biome | Menos dependências para vigiar | Menos plugins que Jest e ESLint |
 
 ## Ainda em aberto
 
-- Hospedagem.
+- Publicação. O plano está em [hospedagem.md](hospedagem.md).
