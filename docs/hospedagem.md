@@ -1,6 +1,6 @@
 # Hospedagem
 
-Os servidores rodam no Google Cloud Run, em São Paulo, com o PostgreSQL no Neon. **O Bank-BFF ainda está fechado para a internet.** Este documento diz quais são as peças, o que cada uma recebe, como criar tudo do zero e o que conferir antes de abrir.
+Os servidores rodam no Google Cloud Run, em São Paulo, com o PostgreSQL no Neon. Só o Bank-BFF está aberto para a internet, e ele só entrega dados a um aparelho pareado. Este documento diz quais são as peças, o que cada uma recebe, como criar tudo do zero e o que conferir antes de abrir.
 
 ```mermaid
 flowchart LR
@@ -160,9 +160,13 @@ gcloud run services add-iam-policy-binding bank-bff --region=$L \
   --member=$(conta bank-guarda) --role=projects/$P/roles/fecharAcesso
 ```
 
-O BFF nasce fechado. Abrir é o último passo, depois da lista do fim desta página.
+O BFF nasce fechado. Abrir é o último passo, depois da lista do fim desta página. O mesmo comando reabre depois que o guarda fecha, e `remove-iam-policy-binding`, com as mesmas opções, fecha à mão:
 
-Para mandar ao guarda um aviso de teste, abaixo do orçamento:
+```bash
+gcloud run services add-iam-policy-binding bank-bff --region=$L --member=allUsers --role=roles/run.invoker
+```
+
+Para mandar ao guarda um aviso de teste, abaixo do orçamento. Com `costAmount` acima de `budgetAmount`, ele fecha o BFF de verdade:
 
 ```bash
 gcloud pubsub topics publish orcamento --message='{"costAmount":0.01,"budgetAmount":20.0,"currencyCode":"BRL"}'
@@ -178,12 +182,14 @@ node --env-file=.env.producao src/commands/pair.ts
 
 ## Antes de abrir para a internet
 
+Refaça a lista ao criar o ambiente do zero, ou ao mudar o que fica na frente do BFF.
+
 - [x] Chamar a Bank-API de fora, sem identidade, e receber 403
 - [x] Chamar o guarda de fora e receber 404, porque ele só aceita chamadas de dentro do Google
 - [x] Mandar um aviso de teste abaixo do orçamento e ver o guarda responder 204
-- [ ] Mandar um aviso de teste acima do orçamento e ver o BFF fechar. Depois, reabrir
-- [ ] Fazer uma rajada de um aparelho e ver 429, com outra rede ainda atendida
-- [ ] Conferir no log que o endereço de quem chama é o real
+- [x] Mandar um aviso de teste acima do orçamento e ver o BFF fechar. Depois, reabrir
+- [x] Fazer uma rajada de um aparelho e ver 429, com outra rede ainda atendida
+- [x] Conferir no log que o endereço de quem chama é o real
 - [x] Rodar a sincronização e o backup pelo agendador
 - [x] Restaurar um backup com dados em um banco vazio
-- [ ] Ver o BFF buscar dados na Bank-API com um aparelho pareado
+- [x] Ver o BFF buscar dados na Bank-API com um aparelho pareado
