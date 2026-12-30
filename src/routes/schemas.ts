@@ -42,7 +42,7 @@ export const changeResponses = {
 export const pairedResponse = object({ token: about(text, "A chave do aparelho.") });
 
 const missing = about(
-  list(oneOf("banks", "transactions", "bills", "categories", "recurringBills", "suggestion")),
+  list(oneOf("banks", "transactions", "bills", "categories", "recurringBills", "suggestion", "months")),
   "O que não pôde ser lido agora. O resto da tela vale.",
 );
 
@@ -55,6 +55,7 @@ const source = object({
   id: about(optionalText, "`null` só no dinheiro vivo."),
   kind: oneOf("account", "card", "cash"),
   name: about(text, "Pronto para a tela, como `Cartão Nubank`."),
+  bankName: about(optionalText, "Só o banco, como `Nubank`. `null` no dinheiro vivo."),
 });
 const optionalSource = about(optional(source), "`null` quando não dá para dizer de onde é.");
 
@@ -86,25 +87,31 @@ const card = object({
   ),
 });
 
+const banks = list(
+  object({
+    id: text,
+    name: text,
+    state: about(
+      oneOf("connected", "updating", "outdated", "needs_reconnection"),
+      "Em `needs_reconnection`, os dados são os da última leitura.",
+    ),
+    lastUpdatedAt: optionalText,
+    accounts: list(account),
+    cards: list(card),
+  }),
+);
+
 export const homeResponse = object({
   month: text,
   summary: optional(summary),
   accountsTotalCents: about(optionalInteger, "Soma das contas em real."),
-  banks: optional(
-    list(
-      object({
-        id: text,
-        name: text,
-        state: about(
-          oneOf("connected", "updating", "outdated", "needs_reconnection"),
-          "Em `needs_reconnection`, os dados são os da última leitura.",
-        ),
-        lastUpdatedAt: optionalText,
-        accounts: list(account),
-        cards: list(card),
-      }),
-    ),
-  ),
+  banks: optional(banks),
+  missing,
+});
+
+export const banksResponse = object({
+  accountsTotalCents: about(integer, "Soma das contas em real."),
+  banks,
   missing,
 });
 
@@ -129,8 +136,15 @@ const transaction = object({
   isManual: about(flag, "Lançado à mão. Só estes podem ser apagados."),
 });
 
+export const searchResponse = object({
+  days: about(list(object({ day, transactions: list(transaction) })), "Do dia mais novo ao mais antigo."),
+  hasMore: about(flag, "Há mais do que coube. Um texto mais longo acha menos."),
+  missing,
+});
+
 export const statementResponse = object({
   month: text,
+  months: about(list(text), "Os que dá para escolher, do mais novo ao mais antigo. Tem sempre o atual."),
   summary,
   days: list(object({ day, transactions: list(transaction) })),
   missing,

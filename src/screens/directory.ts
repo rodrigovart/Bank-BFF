@@ -8,9 +8,11 @@ export type Source = {
   id: string | null;
   kind: "account" | "card" | "cash";
   name: string;
+  /** Só o banco, para o filtro e o desenho dele. `null` no dinheiro vivo. */
+  bankName: string | null;
 };
 
-const CASH: Source = { id: null, kind: "cash", name: "Dinheiro" };
+const CASH: Source = { id: null, kind: "cash", name: "Dinheiro", bankName: null };
 
 export const labelOf = ({ id, name, symbol }: Category): CategoryLabel => ({ id, name, symbol });
 
@@ -55,7 +57,12 @@ function sourcesOf({ bank, accounts }: Bank): { id: string; source: Source; isRe
     return {
       id: account.id,
       isRemoved: account.isRemoved,
-      source: { id: account.id, kind, name: isOnly ? name : `${name} · ${account.name}` },
+      source: {
+        id: account.id,
+        kind,
+        name: isOnly ? name : `${name} · ${account.name}`,
+        bankName: bankName(bank),
+      },
     };
   });
 }

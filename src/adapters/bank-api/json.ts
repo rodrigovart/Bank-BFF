@@ -3,6 +3,8 @@ import { BankDataError } from "../../screens/bank-data.ts";
 const invalid = (field: string) =>
   new BankDataError(`A Bank-API devolveu o campo "${field}" fora do formato esperado.`);
 
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+
 /** Lê uma resposta que ainda não foi validada. O erro cita só o nome do campo, nunca o valor. */
 export class JsonObject {
   readonly #fields: Record<string, unknown>;
@@ -52,6 +54,13 @@ export class JsonObject {
 
   object(field: string): JsonObject {
     return this.optionalObject(field) ?? this.#missing(field);
+  }
+
+  months(field: string): string[] {
+    const list = this.#fields[field];
+    if (!Array.isArray(list) || !list.every((item) => typeof item === "string" && MONTH.test(item)))
+      throw invalid(field);
+    return list;
   }
 
   objects(field: string): JsonObject[] {

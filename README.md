@@ -53,7 +53,9 @@ Todas pedem a chave de um aparelho pareado, menos `/health`, o pareamento e a p�
 |---|---|---|
 | `POST /v1/devices` | Pareamento | A chave do aparelho, em troca do código |
 | `GET /v1/home` | Início | Somas do mês atual, gastos por categoria e por conta, total das contas e, por banco, a situação, as contas e os cartões com a próxima fatura |
-| `GET /v1/statement?month=AAAA-MM` | Extrato | Somas do mês e os lançamentos por dia, com conta, categoria, parcela e propósito |
+| `GET /v1/statement?month=AAAA-MM` | Extrato | Somas do mês, os meses que dá para escolher e os lançamentos por dia, com conta, categoria, parcela e propósito |
+| `POST /v1/statement/search` | Busca no Extrato | Até 200 lançamentos de todos os meses, por nome ou categoria. É `POST` para o texto não ir para os logs |
+| `GET /v1/banks` | Bancos | As contas e os cartões de cada banco, com a próxima fatura |
 | `GET /v1/transactions/:id` | Detalhe | Um lançamento, as categorias e a que o lugar dele já tem |
 | `GET /v1/entry-options` | Lançamento novo e conta fixa | As categorias, as contas e a categoria de cada lugar |
 | `GET /v1/recurring-bills` | Contas fixas | As do mês atual, a pagar e pagas, e uma sugestão |

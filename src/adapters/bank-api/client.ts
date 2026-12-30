@@ -56,12 +56,15 @@ export function bankApi(
     return bodyOf(response);
   }
 
-  async function change(method: "POST" | "PUT" | "DELETE", path: string, body?: object): Promise<void> {
-    const response = await request(path, {
+  const send = (method: "POST" | "PUT" | "DELETE", path: string, body?: object): Promise<Response> =>
+    request(path, {
       method,
       signal: AbortSignal.timeout(TIMEOUT_MS),
       ...(body && { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
     });
+
+  async function change(method: "POST" | "PUT" | "DELETE", path: string, body?: object): Promise<void> {
+    const response = await send(method, path, body);
     if (REFUSALS.includes(response.status)) {
       const message = (await bodyOf(response)).text("error");
       // Uma frase para a tela é curta. Um texto longo é outra coisa, e não deve chegar ao app.
@@ -90,6 +93,20 @@ export function bankApi(
         query.set("after", next);
       }
       throw new BankDataError("A paginação da Bank-API não terminou.");
+    },
+
+    async months() {
+      return (await get("/v1/months")).months("months");
+    },
+
+    async search(text, limit) {
+      const response = await send("POST", "/v1/transactions/search", { text, limit });
+      if (!response.ok) return failed(response);
+      const body = await bodyOf(response);
+      return {
+        transactions: body.objects("transactions").map(toTransaction),
+        hasMore: body.flag("hasMore"),
+      };
     },
 
     async bills(cardId) {
