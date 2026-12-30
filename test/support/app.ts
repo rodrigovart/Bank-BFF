@@ -100,6 +100,7 @@ export const fakeChanges: BankChanges = {
 
 export const fakeDevices: Devices = {
   openPairing: async () => CODE,
+  openPairingFrom: async (token) => (token === TOKEN ? CODE : null),
   pair: async (code) => (code === CODE ? TOKEN : null),
   authenticate: async (token) => token === TOKEN,
   list: async () => [],

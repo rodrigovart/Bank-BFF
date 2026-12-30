@@ -99,7 +99,7 @@ test("sem a chave de um aparelho, nenhum código é aberto", async () => {
   let opened = 0;
   const devices = {
     ...fakeDevices,
-    openPairing: async () => {
+    openPairingFrom: async () => {
       opened += 1;
       return CODE;
     },
@@ -113,11 +113,15 @@ test("sem a chave de um aparelho, nenhum código é aberto", async () => {
 test("sem o banco de dados, gerar o código pede para tentar de novo, sem o motivo", async () => {
   const devices = {
     ...fakeDevices,
-    openPairing: async () => {
+    openPairingFrom: async () => {
       throw new Error("senha do banco: 1234");
     },
   };
   const response = await askForCode(devices);
   assert.equal(response.statusCode, 503);
   assert.ok(!response.body.includes("1234"));
+});
+
+test("cancelado enquanto pedia, o aparelho não recebe código", async () => {
+  assert.equal((await askForCode({ ...fakeDevices, openPairingFrom: async () => null })).statusCode, 401);
 });

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { type Devices, PAIRING_MINUTES, readCode, showCode } from "../devices/devices.ts";
+import { refuse, tokenOf } from "./authentication.ts";
 import { codeFailure, codeResponse, failures, pairedResponse, protectedRoute } from "./schemas.ts";
 
 type Pairing = { code: string; name: string };
@@ -63,14 +64,16 @@ export function pairingCodeRoute(app: FastifyInstance, devices: Devices): void {
         response: { 201: codeResponse, 401: failures[401], 429: failures[429], 503: failures[503] },
       },
     },
-    async ({ log }, reply) => {
+    async (request, reply) => {
+      let code: string | null;
       try {
-        const code = showCode(await devices.openPairing());
-        return reply.code(201).send({ code, expiresInSeconds: PAIRING_MINUTES * 60 });
+        code = await devices.openPairingFrom(tokenOf(request));
       } catch (error) {
-        log.error(error);
+        request.log.error(error);
         return reply.code(503).send({ error: "Não foi possível gerar o código agora. Tente de novo." });
       }
+      if (code === null) return refuse(reply);
+      return reply.code(201).send({ code: showCode(code), expiresInSeconds: PAIRING_MINUTES * 60 });
     },
   );
 }

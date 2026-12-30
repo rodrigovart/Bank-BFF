@@ -39,7 +39,7 @@ curl http://127.0.0.1:3000/health
 1. No primeiro aparelho, `npm run pair`, no servidor, mostra um código de 12 caracteres. Nos seguintes, um aparelho já pareado pede o código em `POST /v1/devices/codes`. Ele vale uma vez, por 10 minutos, e cancela o anterior.
 2. O app envia o código e o nome do aparelho para `POST /v1/devices` e recebe a chave daquele aparelho. Ela só aparece nessa resposta.
 3. Toda chamada leva `Authorization: Bearer <chave>`. A chave vence após 90 dias sem uso.
-4. Aparelho perdido: `npm run devices` mostra o id, e `npm run devices -- remove <id>` cancela a chave na hora. Confira a lista toda: quem estava com ele pode ter pareado outro.
+4. Aparelho perdido: `npm run devices` mostra o id, e `npm run devices -- remove <id>` cancela na hora a chave e o código que estiver aberto. Confira a lista toda: quem estava com ele pode ter pareado outro antes.
 
 No banco de dados ficam só o nome, as datas e o resumo (hash) da chave.
 
