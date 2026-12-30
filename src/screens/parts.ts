@@ -1,6 +1,7 @@
 import { BankDataError } from "./bank-data.ts";
 
-export type Part = "banks" | "transactions" | "bills";
+export type Part =
+  "banks" | "transactions" | "bills" | "categories" | "recurringBills" | "suggestion" | "months";
 
 /** Junta as partes de uma tela. A que falha vira `null` e fica anotada, sem derrubar as outras. */
 export class Parts {

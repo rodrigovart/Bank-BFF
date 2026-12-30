@@ -2,7 +2,7 @@
 
 O Bank-BFF segue o padrão **backend for frontend**: um servidor feito para um app só, que entrega a cada tela a resposta de que ela precisa. Por dentro, usa a **arquitetura hexagonal** (portas e adaptadores), como a [Bank-API](https://github.com/rodrigovart/Bank-API), em uma versão menor: aqui não há regra de negócio nem armazenamento de dados financeiros, só dos aparelhos pareados.
 
-> Existem as telas Início e Extrato. O app entra com a chave que recebeu ao parear o aparelho.
+> Existem as telas Início, Extrato, Detalhe, Contas fixas, Orçamento, Ano e Categorias. O app entra com a chave que recebeu ao parear o aparelho.
 
 ## O sistema
 
@@ -94,6 +94,8 @@ Se uma parte falhar, a tela recebe o resto, com o aviso do que faltou e de quand
 | BFF separado da API | O serviço aberto à internet não guarda os dados nem as chaves da Pluggy | Dois deploys e uma chamada a mais |
 | Resposta por tela | O app faz uma chamada em vez de várias, e não refaz contas | Tela nova pode pedir mudança aqui |
 | Somas da tela aqui, e o que é gasto na API | A regra vale para qualquer tela; a soma depende de qual tela pede | Mudar o que é gasto é um PR lá |
+| O app não guarda nada, e as respostas vão com `no-store` | Não sobra dado financeiro no aparelho | Sem internet, o app só avisa |
+| Mudança passa direto para a Bank-API | A regra é dela, e a frase da recusa também, escrita lá para quem usa o app e com até 200 letras aqui. O BFF confere só o formato e descarta campo a mais | Os dois contratos são parecidos |
 | O Extrato vem com o mês inteiro | As somas já precisam de todos os lançamentos do mês, e o app busca dentro dele | Um mês com mais de 10 mil lançamentos vira erro, e não uma lista cortada |
 | Uma chave por aparelho e outra para a API | Quem extrair a do aparelho não alcança a API, e dá para cancelar só um | O BFF precisa de um banco de dados |
 | Pareamento, e não senha | O app atende uma pessoa. Não há senha para vazar nem recuperar | Parear pede acesso ao servidor |

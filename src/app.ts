@@ -2,16 +2,18 @@ import Fastify, { type FastifyInstance } from "fastify";
 import type { Config } from "./config.ts";
 import type { Devices } from "./devices/devices.ts";
 import { requireDevice } from "./routes/authentication.ts";
+import { changeRoutes } from "./routes/changes.ts";
 import { deviceRoutes } from "./routes/devices.ts";
 import { docsRoutes } from "./routes/docs.ts";
 import { hideInternalErrors } from "./routes/errors.ts";
 import { healthRoutes } from "./routes/health.ts";
 import { limitCalls } from "./routes/rate-limit.ts";
 import { screenRoutes } from "./routes/screens.ts";
-import type { BankData } from "./screens/bank-data.ts";
+import type { BankChanges, BankData } from "./screens/bank-data.ts";
 
 type Dependencies = Pick<Config, "logLevel" | "docs" | "proxyHops"> & {
   data: BankData;
+  changes: BankChanges;
   devices: Devices;
   now?: () => Date;
 };
@@ -22,6 +24,7 @@ export function buildApp({
   docs,
   proxyHops,
   data,
+  changes,
   devices,
   now = () => new Date(),
 }: Dependencies): FastifyInstance {
@@ -40,8 +43,13 @@ export function buildApp({
   app.register(async (openApp) => deviceRoutes(openApp, devices));
   // Tudo que entrar neste bloco exige um aparelho pareado. Rota nova de tela nasce aqui dentro.
   app.register(async (protectedApp) => {
+    // O iPhone guardaria a resposta em disco sozinho, e o app não deixa dado financeiro no aparelho.
+    protectedApp.addHook("onRequest", async (_request, reply) => {
+      reply.header("cache-control", "no-store");
+    });
     requireDevice(protectedApp, devices);
     screenRoutes(protectedApp, data, now);
+    changeRoutes(protectedApp, changes);
   });
 
   return app;
