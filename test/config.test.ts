@@ -117,3 +117,11 @@ test("o guarda de gasto só precisa saber qual serviço fechar", () => {
   for (const value of ["", "bank-bff", `${BFF_SERVICE}/x`, `${BFF_SERVICE}?x`])
     assert.throws(() => loadGuardConfig({ BFF_SERVICE: value }), /BFF_SERVICE/);
 });
+
+test("o endereço do banco não troca de máquina por um parâmetro", () => {
+  for (const host of ["localhost", "db.test"])
+    assert.throws(
+      () => loadDatabaseUrl({ DATABASE_URL: `postgresql://${host}/x?sslmode=verify-full&host=outro.test` }),
+      /host/,
+    );
+});

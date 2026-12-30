@@ -27,7 +27,7 @@ export function bankApi(
     try {
       const headers: Record<string, string> = { authorization: `Bearer ${key}` };
       // O Cloud Run confere este cabeçalho e entrega o outro intacto.
-      if (identity) headers["x-serverless-authorization"] = `Bearer ${await identity(signal)}`;
+      if (identity) headers["x-serverless-authorization"] = `Bearer ${await identity()}`;
       response = await fetcher(new URL(path, url), {
         headers,
         // Um redirecionamento levaria a chave para outro endereço.

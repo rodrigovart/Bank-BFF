@@ -2,8 +2,10 @@
 const ACCOUNT = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/";
 /** Folga para a identidade não vencer no caminho. */
 const MARGIN_MS = 5 * 60_000;
+/** Responde na própria máquina: demorar mais que isso é defeito. */
+const TIMEOUT_MS = 3_000;
 
-export type Identity = (signal: AbortSignal) => Promise<string>;
+export type Identity = () => Promise<string>;
 
 async function ask(path: string, fetcher: typeof fetch, signal: AbortSignal): Promise<string> {
   const response = await fetcher(new URL(path, ACCOUNT), {
@@ -19,11 +21,23 @@ async function ask(path: string, fetcher: typeof fetch, signal: AbortSignal): Pr
 /** Prova para outro serviço do Google Cloud, o `audience`, quem está chamando. */
 export function googleIdentity(audience: string, fetcher: typeof fetch = fetch, now = Date.now): Identity {
   let current = { token: "", expiresAt: 0 };
-  return async (signal) => {
-    if (now() < current.expiresAt - MARGIN_MS) return current.token;
+  let renewal: Promise<string> | null = null;
+
+  async function renew(): Promise<string> {
+    // O tempo limite é daqui, e não de quem chamou: uma chamada que desiste derrubaria as outras.
+    const signal = AbortSignal.timeout(TIMEOUT_MS);
     const token = await ask(`identity?audience=${encodeURIComponent(audience)}`, fetcher, signal);
     current = { token, expiresAt: expirationOf(token) };
     return token;
+  }
+
+  return async () => {
+    if (now() < current.expiresAt - MARGIN_MS) return current.token;
+    // Uma tela faz várias chamadas juntas: todas esperam a mesma renovação.
+    renewal ??= renew().finally(() => {
+      renewal = null;
+    });
+    return renewal;
   };
 }
 

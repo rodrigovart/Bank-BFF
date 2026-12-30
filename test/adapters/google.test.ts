@@ -27,11 +27,10 @@ test("pede a identidade para a Bank-API e a reaproveita até perto de vencer", a
   let now = NOW;
   const { calls, fetcher } = fake(() => new Response(idToken(minutes)));
   const identity = googleIdentity(API, fetcher, () => now);
-  const signal = AbortSignal.timeout(1000);
 
-  assert.equal(await identity(signal), idToken(60));
+  assert.equal(await identity(), idToken(60));
   now += 54 * 60_000;
-  assert.equal(await identity(signal), idToken(60));
+  assert.equal(await identity(), idToken(60));
   assert.equal(calls.length, 1);
   assert.equal(calls[0]?.url.hostname, "metadata.google.internal");
   assert.equal(calls[0]?.url.searchParams.get("audience"), API);
@@ -39,7 +38,20 @@ test("pede a identidade para a Bank-API e a reaproveita até perto de vencer", a
 
   now += 60_000;
   minutes = 115;
-  assert.equal(await identity(signal), idToken(115));
+  assert.equal(await identity(), idToken(115));
+  assert.equal(calls.length, 2);
+});
+
+test("várias chamadas juntas renovam a identidade uma vez só, e uma falha não fica guardada", async () => {
+  let status = 500;
+  const { calls, fetcher } = fake(() => new Response(idToken(60), { status }));
+  const identity = googleIdentity(API, fetcher, () => NOW);
+  const failed = await Promise.allSettled([identity(), identity(), identity()]);
+  assert.deepEqual(new Set(failed.map((result) => result.status)), new Set(["rejected"]));
+  assert.equal(calls.length, 1);
+
+  status = 200;
+  await Promise.all([identity(), identity(), identity()]);
   assert.equal(calls.length, 2);
 });
 

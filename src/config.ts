@@ -76,6 +76,8 @@ export function loadDatabaseUrl(env: NodeJS.ProcessEnv): string {
   if (!/^postgres(ql)?:\/\//.test(url))
     throw new Error("DATABASE_URL precisa ser um endereço postgresql://.");
   const { hostname, searchParams } = URL.parse(url) ?? {};
+  // O driver daria preferência a ele, e a conferência abaixo olharia para a máquina errada.
+  if (searchParams?.has("host")) throw new Error("DATABASE_URL não pode ter o parâmetro host.");
   // Nome sem ponto só existe na rede local. No endereço repetido, o driver usa o último valor.
   const isLocal =
     hostname !== undefined && (/^[^.:]*$/.test(hostname) || ["127.0.0.1", "[::1]"].includes(hostname));
