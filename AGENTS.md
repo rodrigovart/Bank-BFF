@@ -50,7 +50,9 @@ Cada camada nasce com o primeiro código que precisa dela. Não peça camada, co
 - A página de documentação, `/docs`, não mostra dado nenhum, vem desligada, só liga com `HOST` local e só responde a nome local. Quem publica não a liga: um proxy na mesma máquina a exporia.
 - O que vem de fora é `unknown` até ser validado: corpo, query, ambiente e resposta de outro serviço.
 - Nenhum segredo, endereço de servidor ou dado real no repositório, nem em teste ou exemplo. Ele é público.
-- CPF, saldo, token e corpo de resposta não vão para log. Erro interno não revela detalhe a quem chamou.
+- Corpo de chamada e de resposta só vai para log com `LOG_BODIES=true`, que vem desligado. Ligado, o log guarda saldo e lançamento: é uma escolha do dono dos dados, para o ambiente dele. Fora desse registro, saldo e lançamento não vão para log.
+- Chave de aparelho, código de pareamento, `authorization`, qualquer outro token e CPF não vão para log em nenhum caso. São duas travas: só o bloco de rotas de dados tem o corpo registrado, e quem registra esconde, antes de gravar, campo de chave e CPF, com ou sem pontuação, em todo texto do corpo.
+- Erro interno não revela detalhe a quem chamou.
 - O BFF não conhece a Pluggy nem guarda chave dela.
 - A resposta leva só o que a tela usa. A resposta da Bank-API não é repassada inteira.
 - Falha de uma parte não derruba a tela: a resposta diz o que veio, o que faltou e de quando é o dado.
