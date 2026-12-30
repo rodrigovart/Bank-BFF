@@ -19,7 +19,7 @@ Cada peça tem a própria conta de serviço, só com a permissão da última col
 
 | Peça | Imagem e comando | Quem chama | Recebe | Permissão |
 |---|---|---|---|---|
-| Bank-BFF | BFF, o padrão | A internet | `DATABASE_URL`, `BANK_API_KEY`, `BANK_API_URL`, `BANK_API_IDENTITY=google`, `PROXY_HOPS=1` | Chamar a Bank-API |
+| Bank-BFF | BFF, o padrão | A internet | `DATABASE_URL`, `BANK_API_KEY`, `BANK_API_URL`, `BANK_API_IDENTITY=google`, `PROXY_HOPS=1`, `LOG_BODIES=true` | Chamar a Bank-API |
 | Guarda de gasto | BFF, `node src/spending-guard.ts` | O aviso de orçamento | `BFF_SERVICE` | Ler e mudar o acesso do Bank-BFF |
 | Bank-API e as tarefas | Ver o [guia de lá](https://github.com/rodrigovart/Bank-API/blob/develop/docs/hospedagem.md) | O BFF e o agendador | | |
 
@@ -151,7 +151,7 @@ API=$(gcloud run services describe bank-api --region=$L --format='value(status.u
 gcloud run deploy bank-bff --region=$L --image=$IMAGEM \
   --service-account=bank-bff@$P.iam.gserviceaccount.com \
   --set-secrets=DATABASE_URL=bff-database-url:1,BANK_API_KEY=service-key:1 \
-  --set-env-vars=BANK_API_URL=$API,BANK_API_IDENTITY=google,PROXY_HOPS=1 \
+  --set-env-vars=BANK_API_URL=$API,BANK_API_IDENTITY=google,PROXY_HOPS=1,LOG_BODIES=true \
   --no-allow-unauthenticated --max-instances=1 --memory=512Mi --cpu=1
 
 gcloud iam roles create fecharAcesso --project=$P --title="Fechar o acesso publico" --stage=GA \
@@ -176,6 +176,34 @@ Para mandar ao guarda um aviso de teste, abaixo do orçamento. Com `costAmount` 
 
 ```bash
 gcloud pubsub topics publish orcamento --message='{"costAmount":0.01,"budgetAmount":20.0,"currencyCode":"BRL"}'
+```
+
+## Logs, painel e alerta de erro
+
+Os logs dos servidores e das tarefas ficam 30 dias no Google. O [painel.json](painel.json) mostra chamadas, tempo de resposta, tarefas, memória, erros e o que cada servidor recebeu e respondeu.
+
+- **`LOG_BODIES=true` põe saldo e lançamento no log**, legíveis para quem entrar na conta do Google. Para parar, publique com `--update-env-vars=LOG_BODIES=false`. O que já foi registrado some em 30 dias.
+- A chave do aparelho e o código de pareamento nunca entram, e um CPF no nome de um lançamento aparece como `[oculto]`.
+- Resposta acima de 200 KB entra cortada, porque o Google recusa registro maior que 256 KB.
+
+Rode na pasta `docs`. O alerta usa o canal de e-mail criado no [guia da Bank-API](https://github.com/rodrigovart/Bank-API/blob/develop/docs/hospedagem.md#6-alertas):
+
+```bash
+gcloud monitoring dashboards create --config-from-file=painel.json
+
+cat > erro.json <<JSON
+{
+  "displayName": "Bank: servidor com erro", "combiner": "OR", "notificationChannels": ["$CANAL"],
+  "conditions": [{
+    "displayName": "Resposta 5xx ou erro no log",
+    "conditionMatchedLog": {
+      "filter": "resource.type=\\"cloud_run_revision\\" AND (severity>=ERROR OR jsonPayload.level>=50 OR httpRequest.status>=500)"
+    }
+  }],
+  "alertStrategy": { "notificationRateLimit": { "period": "3600s" }, "autoClose": "86400s" }
+}
+JSON
+gcloud monitoring policies create --policy-from-file=erro.json
 ```
 
 ## Parear o iPhone

@@ -17,6 +17,7 @@ function setup(proxyHops = 1) {
   const devices = { ...fakeDevices, authenticate };
   const app = buildApp({
     logLevel: "silent",
+    logBodies: false,
     docs: false,
     proxyHops,
     data: fakeData,

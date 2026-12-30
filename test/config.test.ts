@@ -5,6 +5,7 @@ import { loadConfig, loadDatabaseUrl, loadGuardConfig } from "../src/config.ts";
 const BANK_API_KEY = "chave-falsa-da-api-com-32-caracteres";
 const required = { BANK_API_KEY, BANK_API_URL: "http://127.0.0.1:3001" };
 const secrets = {
+  logBodies: false,
   proxyHops: 0,
   bankApi: { url: "http://127.0.0.1:3001", key: BANK_API_KEY, hasGoogleIdentity: false },
   docs: false,
@@ -124,4 +125,10 @@ test("o endereço do banco não troca de máquina por um parâmetro", () => {
       () => loadDatabaseUrl({ DATABASE_URL: `postgresql://${host}/x?sslmode=verify-full&host=outro.test` }),
       /host/,
     );
+});
+
+test("o corpo das chamadas só vai para o log quando pedem", () => {
+  for (const LOG_BODIES of ["", "false", "1", "TRUE"])
+    assert.equal(loadConfig({ ...required, LOG_BODIES }).logBodies, false);
+  assert.equal(loadConfig({ ...required, LOG_BODIES: "true" }).logBodies, true);
 });
