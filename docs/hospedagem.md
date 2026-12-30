@@ -185,5 +185,5 @@ node --env-file=.env.producao src/commands/pair.ts
 - [ ] Fazer uma rajada de um aparelho e ver 429, com outra rede ainda atendida
 - [ ] Conferir no log que o endereço de quem chama é o real
 - [x] Rodar a sincronização e o backup pelo agendador
-- [ ] Restaurar um backup com dados em um banco vazio
+- [x] Restaurar um backup com dados em um banco vazio
 - [ ] Ver o BFF buscar dados na Bank-API com um aparelho pareado
