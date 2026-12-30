@@ -23,7 +23,7 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
-    uses: rodrigovart/Bank-Agents/.github/workflows/server-security.yml@1a9ce707e5414f159db7a8c573c1bc31d99b7685 # 0.8.0
+    uses: rodrigovart/Bank-Agents/.github/workflows/server-security.yml@313616aa465ea6e6084999aa70009bc971426c80 # 0.8.0
     with:
       project: bff
     secrets:
