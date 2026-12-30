@@ -184,7 +184,7 @@ Os logs dos servidores e das tarefas ficam 30 dias no Google. O [painel.json](pa
 
 - **O corpo das chamadas vem desligado.** Ligado, ele põe saldo e lançamento no log, legíveis para quem entrar na conta do Google. Para ligar, use o comando abaixo. Para parar, o mesmo com `false`: o que já foi registrado some em 30 dias.
 - A chave do aparelho e o código de pareamento nunca entram, e um CPF no nome de um lançamento aparece como `[oculto]`.
-- Resposta acima de 200 KB entra cortada, porque o Google recusa registro maior que 256 KB.
+- O Cloud Run corta cada linha de log em 100 KB. Corpo grande, como o do Extrato, sai em partes: `part` e `parts` dizem a ordem, e `text`, juntado, é o corpo inteiro.
 
 ```bash
 for s in bank-api bank-bff; do

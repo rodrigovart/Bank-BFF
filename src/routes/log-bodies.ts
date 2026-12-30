@@ -1,10 +1,13 @@
 import type { FastifyInstance } from "fastify";
 
-/** O Google recusa um registro acima de 256 KB. A folga é para o resto da linha. */
-export const MAX_BODY_BYTES = 200_000;
-/** Cortado, o corpo vira texto, e cada aspa dele ocupa dois bytes. */
-const CUT_BYTES = 100_000;
+/** O Cloud Run corta cada linha de log aqui, e o resto se perde. */
+export const MAX_LINE_BYTES = 102_400;
+/** A folga é para o endereço e os campos que o log acrescenta. */
+const MAX_BODY_BYTES = 80_000;
+/** Em caracteres: no texto, cada um ocupa até 3 bytes, contando a barra antes das aspas. */
+const PART_LENGTH = 25_000;
 
+const MESSAGE = "Corpo da chamada";
 const HIDDEN = "[oculto]";
 const SECRET_FIELDS = ["token", "code", "authorization", "apikey", "itemid", "cpf"];
 /** Com ou sem pontuação: o banco põe o CPF de quem recebeu no nome de alguns lançamentos. */
@@ -12,35 +15,36 @@ const CPF = /(?<!\d)\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)/g;
 
 /**
  * Registra o que cada rota de `app` recebeu e respondeu, com saldo e lançamento.
+ * O corpo que não cabe em uma linha sai em partes, na ordem.
  * Rota que recebe ou devolve chave de aparelho ou código de pareamento não pode nascer neste `app`.
  */
 export function logBodies(app: FastifyInstance): void {
   app.addHook("onSend", async (request, reply, payload) => {
-    request.log.info(
-      {
-        method: request.method,
-        url: request.url,
-        status: reply.statusCode,
-        requestBody: request.body === undefined ? undefined : readable(JSON.stringify(request.body)),
-        responseBody: typeof payload === "string" && payload !== "" ? readable(payload) : undefined,
-      },
-      "Corpo da chamada",
-    );
+    const call = { method: request.method, url: request.url, status: reply.statusCode };
+    const bodies = {
+      requestBody: request.body === undefined ? undefined : readable(JSON.stringify(request.body)),
+      responseBody: typeof payload === "string" && payload !== "" ? readable(payload) : undefined,
+    };
+    const text = JSON.stringify(bodies);
+    if (Buffer.byteLength(text) <= MAX_BODY_BYTES) {
+      request.log.info({ ...call, ...bodies }, MESSAGE);
+      return;
+    }
+    const parts = Math.ceil(text.length / PART_LENGTH);
+    for (let part = 1; part <= parts; part++) {
+      const start = (part - 1) * PART_LENGTH;
+      request.log.info({ ...call, part, parts, text: text.slice(start, start + PART_LENGTH) }, MESSAGE);
+    }
   });
 }
 
 /** Como objeto, o log deixa procurar por campo. O que não é JSON fica de fora: não há como esconder os campos dele. */
 function readable(json: string): unknown {
-  let body: unknown;
   try {
-    body = JSON.parse(json, hideSecrets);
+    return JSON.parse(json, hideSecrets);
   } catch {
     return "[não é JSON]";
   }
-  const text = JSON.stringify(body);
-  const bytes = Buffer.byteLength(text);
-  if (bytes <= MAX_BODY_BYTES) return body;
-  return { cutFromBytes: bytes, start: Buffer.from(text).subarray(0, CUT_BYTES).toString() };
 }
 
 function hideSecrets(field: string, value: unknown): unknown {
