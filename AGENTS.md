@@ -83,6 +83,8 @@ Estes defeitos raramente aparecem nos testes. Siga o caminho do código e descre
 - Teste que falha não é removido, pulado nem afrouxado para o CI passar.
 - Os agentes moram no [Bank-Agents](https://github.com/rodrigovart/Bank-Agents). O projeto chama os workflows de lá por commit, e não guarda prompt nem script deles.
 - O merge nunca depende do CI. Check que falha avisa, mas não vira obrigatório.
+- Toda versão passa por uma auditoria de segurança, com o relatório no PR de `release/*` ou `hotfix/*` para a `master`. Ela segura a tag, e não o merge: sem o veredito verde do commit que entrou, a tag não é criada. Achado de gravidade crítica ou alta reprova, e auditoria que não rodou também.
+- Risco de segurança que o dono aceita fica escrito em uma issue fechada, com a label `security` e o motivo. Só isso libera uma versão com achado grave.
 - Script de instalação de dependência fica desligado no `.npmrc`. Religar para um pacote precisa de motivo escrito.
 
 Em workflow ou script, percorra cada gatilho do começo ao fim: o que dispara, com qual commit, o que roda e o que acontece se cada passo falhar. Procure falha escondida (`|| true`, `continue-on-error`, pipe sem `pipefail`), corrida entre execuções, segredo ao alcance de código vindo de fork e fiscal que vem do próprio PR.
