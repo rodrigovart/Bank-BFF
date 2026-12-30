@@ -1,0 +1,30 @@
+name: Auditoria de segurança
+
+# Audita a versão inteira antes de ela ser gerada, em todo PR de release/* ou hotfix/* para a master.
+# O relatório sai em um comentário no PR. Não trava o merge: quem confere o veredito é o tag.yml.
+# O agente e as instruções dele vêm do Bank-Agents, no commit fixado abaixo, e não do código do PR.
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # O nome faz parte do que o check-audit.sh procura: "Auditoria / Veredito".
+  audit:
+    name: Auditoria
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    uses: rodrigovart/Bank-Agents/.github/workflows/server-security.yml@1a9ce707e5414f159db7a8c573c1bc31d99b7685 # 0.8.0
+    with:
+      project: bff
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
