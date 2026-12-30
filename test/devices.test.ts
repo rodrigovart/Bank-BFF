@@ -79,3 +79,45 @@ test("sem o banco de dados, parear pede para tentar de novo, sem o motivo", asyn
   assert.equal(response.statusCode, 503);
   assert.ok(!response.body.includes("1234"));
 });
+
+const askForCode = (devices = fakeDevices, authorization = `Bearer ${TOKEN}`) =>
+  testApp(fakeData, false, devices).inject({
+    method: "POST",
+    url: "/v1/devices/codes",
+    headers: { authorization },
+  });
+
+test("um aparelho pareado gera o código para outro", async () => {
+  const response = await askForCode();
+  assert.equal(response.statusCode, 201);
+  assert.deepEqual(response.json(), { code: showCode(CODE), expiresInSeconds: 600 });
+  assert.equal(response.headers["cache-control"], "no-store");
+  assert.equal((await pair({ code: response.json().code, name: "iPad" })).statusCode, 201);
+});
+
+test("sem a chave de um aparelho, nenhum código é aberto", async () => {
+  let opened = 0;
+  const devices = {
+    ...fakeDevices,
+    openPairing: async () => {
+      opened += 1;
+      return CODE;
+    },
+  };
+  for (const authorization of ["", "Bearer x", `Bearer ${"x".repeat(43)}`])
+    assert.equal((await askForCode(devices, authorization)).statusCode, 401, authorization);
+  // Abrir um código cancela o anterior: um estranho impediria o dono de parear.
+  assert.equal(opened, 0);
+});
+
+test("sem o banco de dados, gerar o código pede para tentar de novo, sem o motivo", async () => {
+  const devices = {
+    ...fakeDevices,
+    openPairing: async () => {
+      throw new Error("senha do banco: 1234");
+    },
+  };
+  const response = await askForCode(devices);
+  assert.equal(response.statusCode, 503);
+  assert.ok(!response.body.includes("1234"));
+});

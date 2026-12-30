@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import { type Devices, readCode } from "../devices/devices.ts";
-import { codeFailure, failures, pairedResponse } from "./schemas.ts";
+import { type Devices, PAIRING_MINUTES, readCode, showCode } from "../devices/devices.ts";
+import { codeFailure, codeResponse, failures, pairedResponse, protectedRoute } from "./schemas.ts";
 
 type Pairing = { code: string; name: string };
 
@@ -13,7 +13,7 @@ export function deviceRoutes(app: FastifyInstance, devices: Devices): void {
       schema: {
         summary: "Pareia um aparelho",
         description:
-          "Troca o código de `npm run pair` pela chave do aparelho. Ela só aparece nesta resposta: o app a guarda no Keychain.",
+          "Troca um código pela chave do aparelho. Ela só aparece nesta resposta: o app a guarda no Keychain.",
         body: {
           type: "object",
           required: ["code", "name"],
@@ -47,6 +47,30 @@ export function deviceRoutes(app: FastifyInstance, devices: Devices): void {
       }
       if (token === null) return reply.code(401).send({ error: "Código errado ou vencido. Gere outro." });
       return reply.code(201).header("cache-control", "no-store").send({ token });
+    },
+  );
+}
+
+/** Quem já está dentro convida outro aparelho. Quem confere a pessoa é o iPhone, antes de chamar. */
+export function pairingCodeRoute(app: FastifyInstance, devices: Devices): void {
+  app.post(
+    "/v1/devices/codes",
+    {
+      schema: {
+        ...protectedRoute,
+        summary: "Gera o código para parear outro aparelho",
+        description: "Cancela o código anterior. Ele só aparece nesta resposta, e vale uma vez.",
+        response: { 201: codeResponse, 401: failures[401], 429: failures[429], 503: failures[503] },
+      },
+    },
+    async ({ log }, reply) => {
+      try {
+        const code = showCode(await devices.openPairing());
+        return reply.code(201).send({ code, expiresInSeconds: PAIRING_MINUTES * 60 });
+      } catch (error) {
+        log.error(error);
+        return reply.code(503).send({ error: "Não foi possível gerar o código agora. Tente de novo." });
+      }
     },
   );
 }

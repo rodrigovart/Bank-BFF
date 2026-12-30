@@ -3,7 +3,7 @@ import type { Config } from "./config.ts";
 import type { Devices } from "./devices/devices.ts";
 import { requireDevice } from "./routes/authentication.ts";
 import { changeRoutes } from "./routes/changes.ts";
-import { deviceRoutes } from "./routes/devices.ts";
+import { deviceRoutes, pairingCodeRoute } from "./routes/devices.ts";
 import { docsRoutes } from "./routes/docs.ts";
 import { hideInternalErrors } from "./routes/errors.ts";
 import { healthRoutes } from "./routes/health.ts";
@@ -50,6 +50,7 @@ export function buildApp({
     requireDevice(protectedApp, devices);
     screenRoutes(protectedApp, data, now);
     changeRoutes(protectedApp, changes);
+    pairingCodeRoute(protectedApp, devices);
   });
 
   return app;
