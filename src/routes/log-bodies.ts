@@ -4,8 +4,8 @@ import type { FastifyInstance } from "fastify";
 export const MAX_LINE_BYTES = 102_400;
 /** A folga é para o endereço e os campos que o log acrescenta. */
 const MAX_BODY_BYTES = 80_000;
-/** Em caracteres: no texto, cada um ocupa até 3 bytes, contando a barra antes das aspas. */
-const PART_LENGTH = 25_000;
+/** Cada caractere ocupa até 4 bytes. Com `u`, um emoji conta como um só e não é partido. */
+const PART = /.{1,20000}/gsu;
 
 const MESSAGE = "Corpo da chamada";
 const HIDDEN = "[oculto]";
@@ -30,11 +30,10 @@ export function logBodies(app: FastifyInstance): void {
       request.log.info({ ...call, ...bodies }, MESSAGE);
       return;
     }
-    const parts = Math.ceil(text.length / PART_LENGTH);
-    for (let part = 1; part <= parts; part++) {
-      const start = (part - 1) * PART_LENGTH;
-      request.log.info({ ...call, part, parts, text: text.slice(start, start + PART_LENGTH) }, MESSAGE);
-    }
+    // Sem teto de partes: o dono quer o corpo inteiro, e só um aparelho pareado chega até aqui.
+    const texts = text.match(PART) ?? [];
+    for (const [index, part] of texts.entries())
+      request.log.info({ ...call, part: index + 1, parts: texts.length, text: part }, MESSAGE);
   });
 }
 
