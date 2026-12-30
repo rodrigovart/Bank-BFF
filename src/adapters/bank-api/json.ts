@@ -39,9 +39,19 @@ export class JsonObject {
     return this.optionalInteger(field) ?? this.#missing(field);
   }
 
+  flag(field: string): boolean {
+    const value = this.#fields[field];
+    if (typeof value !== "boolean") throw invalid(field);
+    return value;
+  }
+
   optionalObject(field: string): JsonObject | null {
     const value = this.#fields[field] ?? null;
     return value === null ? null : new JsonObject(value, field);
+  }
+
+  object(field: string): JsonObject {
+    return this.optionalObject(field) ?? this.#missing(field);
   }
 
   objects(field: string): JsonObject[] {

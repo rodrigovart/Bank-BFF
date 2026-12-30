@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { type Devices, readCode } from "../devices/devices.ts";
-import { failures, pairedResponse } from "./schemas.ts";
+import { codeFailure, failures, pairedResponse } from "./schemas.ts";
 
 type Pairing = { code: string; name: string };
 
@@ -31,7 +31,7 @@ export function deviceRoutes(app: FastifyInstance, devices: Devices): void {
         response: {
           201: pairedResponse,
           400: failures[400],
-          401: failures.code,
+          401: codeFailure,
           429: failures[429],
           503: failures[503],
         },

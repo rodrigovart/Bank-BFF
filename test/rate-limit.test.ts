@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildApp } from "../src/app.ts";
 import { MAX_CALLS, MAX_ORIGINS } from "../src/routes/rate-limit.ts";
-import { fakeData, fakeDevices, NOW, TOKEN } from "./support/app.ts";
+import { fakeChanges, fakeData, fakeDevices, NOW, TOKEN } from "./support/app.ts";
 
 const WRONG = { authorization: `Bearer ${"x".repeat(43)}` };
 const RIGHT = { authorization: `Bearer ${TOKEN}` };
@@ -20,6 +20,7 @@ function setup(proxyHops = 1) {
     docs: false,
     proxyHops,
     data: fakeData,
+    changes: fakeChanges,
     devices,
     now: () => now,
   });

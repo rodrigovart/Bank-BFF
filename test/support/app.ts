@@ -1,6 +1,6 @@
 import { buildApp } from "../../src/app.ts";
 import type { Devices } from "../../src/devices/devices.ts";
-import type { BankData } from "../../src/screens/bank-data.ts";
+import type { BankChanges, BankData } from "../../src/screens/bank-data.ts";
 
 export const CODE = "ABCD2345EFGH";
 export const TOKEN = "chave-falsa-de-aparelho-com-43-caracteres-x";
@@ -38,9 +38,62 @@ export const fakeData: BankData = {
       status: "posted",
       purpose: "regular",
       installment: { number: 1, total: 2 },
+      billMonth: "2026-02",
+      categoryId: "groceries",
+      countsInTotals: true,
+      recurringBillId: null,
+      isManual: false,
     },
   ],
   bills: async () => [{ dueDay: "2026-02-05", totalCents: 1000, currency: "BRL" }],
+  transaction: async (id) => {
+    const [transaction] = await fakeData.transactions("", "");
+    return transaction ? { transaction: { ...transaction, id }, placeCategoryId: "rent" } : null;
+  },
+  totals: async () => [
+    {
+      month: "2026-01",
+      direction: "out",
+      currency: "BRL",
+      categoryId: "groceries",
+      accountId: "k",
+      amountCents: 1000,
+    },
+  ],
+  categories: async () => [
+    { id: "groceries", name: "Mercado", symbol: "groceries", monthlyLimitCents: 5000, transactionCount: 1 },
+    { id: "rent", name: "Aluguel", symbol: "housing", monthlyLimitCents: null, transactionCount: 0 },
+  ],
+  placeRules: async () => [{ place: "loja x", categoryId: "groceries" }],
+  recurringBills: async () => [
+    {
+      id: "b",
+      name: "Aluguel",
+      amountCents: 180000,
+      amountVaries: false,
+      dayOfMonth: 31,
+      categoryId: "rent",
+      accountId: null,
+      currency: "BRL",
+      payment: null,
+    },
+  ],
+  billSuggestion: async () => null,
+};
+
+const nothing = async () => {};
+export const fakeChanges: BankChanges = {
+  addCategory: nothing,
+  updateCategory: nothing,
+  deleteCategory: nothing,
+  addTransaction: nothing,
+  updateTransaction: nothing,
+  deleteTransaction: nothing,
+  addRecurringBill: nothing,
+  updateRecurringBill: nothing,
+  deleteRecurringBill: nothing,
+  setPaid: nothing,
+  dismissSuggestion: nothing,
 };
 
 export const fakeDevices: Devices = {
@@ -51,5 +104,9 @@ export const fakeDevices: Devices = {
   remove: async () => false,
 };
 
-export const testApp = (data: BankData = fakeData, docs = false, devices: Devices = fakeDevices) =>
-  buildApp({ logLevel: "silent", docs, proxyHops: 0, data, devices, now: () => NOW });
+export const testApp = (
+  data: BankData = fakeData,
+  docs = false,
+  devices: Devices = fakeDevices,
+  changes: BankChanges = fakeChanges,
+) => buildApp({ logLevel: "silent", docs, proxyHops: 0, data, changes, devices, now: () => NOW });

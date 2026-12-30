@@ -52,8 +52,26 @@ Todas pedem a chave de um aparelho pareado, menos `/health`, o pareamento e a p�
 | Rota | Tela | Devolve |
 |---|---|---|
 | `POST /v1/devices` | Pareamento | A chave do aparelho, em troca do código |
-| `GET /v1/home` | Início | Somas do mês atual, total das contas e, por banco, a situação, as contas e os cartões com a próxima fatura |
-| `GET /v1/statement?month=AAAA-MM` | Extrato | Somas do mês e os lançamentos por dia, com banco, parcela e propósito |
+| `GET /v1/home` | Início | Somas do mês atual, gastos por categoria e por conta, total das contas e, por banco, a situação, as contas e os cartões com a próxima fatura |
+| `GET /v1/statement?month=AAAA-MM` | Extrato | Somas do mês e os lançamentos por dia, com conta, categoria, parcela e propósito |
+| `GET /v1/transactions/:id` | Detalhe | Um lançamento, as categorias e a que o lugar dele já tem |
+| `GET /v1/entry-options` | Lançamento novo e conta fixa | As categorias, as contas e a categoria de cada lugar |
+| `GET /v1/recurring-bills` | Contas fixas | As do mês atual, a pagar e pagas, e uma sugestão |
+| `GET /v1/budget` | Orçamento | Quanto ainda dá para gastar no mês, por dia e por categoria |
+| `GET /v1/budget/categories/:id` | Categoria no orçamento | Os gastos e as contas a pagar dela |
+| `GET /v1/year` | Ano | Os últimos 12 meses e as médias dos que fecharam |
+| `GET /v1/categories` | Categorias | Nome, desenho, limite e quantos lançamentos tem |
+
+| Mudança | O que faz |
+|---|---|
+| `POST /v1/transactions`; `DELETE /v1/transactions/:id` | Lança à mão e apaga o que foi lançado assim |
+| `PUT /v1/transactions/:id/choices` | Categoria, se entra nas somas e "usar sempre neste lugar" |
+| `POST /v1/categories`; `PUT`, `DELETE /v1/categories/:id` | Cria, muda e apaga uma categoria |
+| `POST /v1/recurring-bills`; `PUT`, `DELETE /v1/recurring-bills/:id` | Cria, muda e apaga uma conta fixa |
+| `PUT /v1/recurring-bills/:id/payment` | Diz se ela está paga no mês atual |
+| `POST /v1/recurring-bills/suggestion/dismissal` | Não sugerir mais um nome |
+
+Toda mudança responde 204. A mensagem de 404, 409 e 422 é para quem usa o app. Em 503 a mudança pode ter sido gravada: o app repete o mesmo pedido, com o mesmo `id`, e nada duplica. Se o pedido era apagar, um 404 na repetição quer dizer que já saiu. Nenhuma resposta fica guardada no aparelho (`no-store`).
 
 Fatura paga e transferência entre contas próprias aparecem no Extrato, mas não entram nas somas. Se uma parte falhar, a resposta traz o resto e diz em `missing` o que faltou. Sem nada para mostrar, é 503. Mais de 300 chamadas por minuto da mesma origem recebem 429.
 
@@ -74,7 +92,7 @@ Cada PR passa pelo CI, por uma revisão automática e por um QA, que sobe a Bank
 - [x] Pareamento do aparelho
 - [x] Cliente da Bank-API
 - [x] Início e Extrato
-- [ ] Categorias
+- [x] Categorias, contas fixas, orçamento, ano e lançamentos à mão
 - [ ] Detalhe da fatura
 - [x] Preparação da hospedagem
 - [ ] Publicação
