@@ -72,6 +72,29 @@ test("cancelar um aparelho não afeta o outro", async (context) => {
   assert.equal(await devices.remove("' OR 1=1"), false);
 });
 
+test("cancelar um aparelho cancela o código que ele abriu, e ele não abre outro", async (context) => {
+  const devices = databaseDevices(await testDatabase(context));
+  const lost = (await devices.pair(await devices.openPairing(), "Perdido")) ?? assert.fail();
+  const code = (await devices.openPairingFrom(lost)) ?? assert.fail();
+  const [{ id } = assert.fail()] = await devices.list();
+  await devices.remove(id);
+  assert.equal(await devices.pair(code, "De volta"), null);
+  assert.equal(await devices.openPairingFrom(lost), null);
+});
+
+test("pedir um código no instante do cancelamento não deixa nenhum aberto", async (context) => {
+  const pool = await testDatabase(context);
+  const devices = databaseDevices(pool);
+  for (let round = 0; round < 10; round += 1) {
+    const lost = (await devices.pair(await devices.openPairing(), "Perdido")) ?? assert.fail();
+    const [{ id } = assert.fail()] = await devices.list();
+    const asking = Array.from({ length: 6 }, () => devices.openPairingFrom(lost));
+    await Promise.all([...asking, devices.remove(id)]);
+    const { rowCount } = await pool.query("SELECT 1 FROM pairing");
+    assert.equal(rowCount, 0);
+  }
+});
+
 test("nem o código nem a chave ficam escritos no banco de dados", async (context) => {
   const pool = await testDatabase(context);
   const devices = databaseDevices(pool);

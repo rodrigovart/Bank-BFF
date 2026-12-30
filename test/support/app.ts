@@ -100,6 +100,7 @@ export const fakeChanges: BankChanges = {
 
 export const fakeDevices: Devices = {
   openPairing: async () => CODE,
+  openPairingFrom: async (token) => (token === TOKEN ? CODE : null),
   pair: async (code) => (code === CODE ? TOKEN : null),
   authenticate: async (token) => token === TOKEN,
   list: async () => [],
@@ -111,4 +112,31 @@ export const testApp = (
   docs = false,
   devices: Devices = fakeDevices,
   changes: BankChanges = fakeChanges,
-) => buildApp({ logLevel: "silent", docs, proxyHops: 0, data, changes, devices, now: () => NOW });
+) =>
+  buildApp({
+    logLevel: "silent",
+    logBodies: false,
+    docs,
+    proxyHops: 0,
+    data,
+    changes,
+    devices,
+    now: () => NOW,
+  });
+
+/** O servidor com o log ligado, e as linhas que ele escreveu. */
+export function loggedApp(logBodies: boolean, data: BankData = fakeData) {
+  const lines: string[] = [];
+  const app = buildApp({
+    logLevel: "info",
+    logBodies,
+    logStream: { write: (line) => lines.push(line) },
+    docs: false,
+    proxyHops: 0,
+    data,
+    changes: fakeChanges,
+    devices: fakeDevices,
+    now: () => NOW,
+  });
+  return { app, lines };
+}

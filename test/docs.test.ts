@@ -17,6 +17,7 @@ test("a documentação descreve todas as rotas, e as de dados pedem a chave", as
     "/v1/categories",
     "/v1/categories/{id}",
     "/v1/devices",
+    "/v1/devices/codes",
     "/v1/entry-options",
     "/v1/home",
     "/v1/recurring-bills",

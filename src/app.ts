@@ -3,33 +3,38 @@ import type { Config } from "./config.ts";
 import type { Devices } from "./devices/devices.ts";
 import { requireDevice } from "./routes/authentication.ts";
 import { changeRoutes } from "./routes/changes.ts";
-import { deviceRoutes } from "./routes/devices.ts";
+import { deviceRoutes, pairingCodeRoute } from "./routes/devices.ts";
 import { docsRoutes } from "./routes/docs.ts";
 import { hideInternalErrors } from "./routes/errors.ts";
 import { healthRoutes } from "./routes/health.ts";
+import { logBodies } from "./routes/log-bodies.ts";
 import { limitCalls } from "./routes/rate-limit.ts";
 import { screenRoutes } from "./routes/screens.ts";
 import type { BankChanges, BankData } from "./screens/bank-data.ts";
 
-type Dependencies = Pick<Config, "logLevel" | "docs" | "proxyHops"> & {
+type Dependencies = Pick<Config, "logLevel" | "logBodies" | "docs" | "proxyHops"> & {
   data: BankData;
   changes: BankChanges;
   devices: Devices;
   now?: () => Date;
+  /** Para onde o log vai. Sem ele, para a saída do processo. */
+  logStream?: { write(line: string): void };
 };
 
 /** Monta o servidor sem abrir porta, para os testes usarem o mesmo que vai para produção. */
 export function buildApp({
   logLevel,
+  logBodies: hasBodies,
   docs,
   proxyHops,
   data,
   changes,
   devices,
   now = () => new Date(),
+  logStream,
 }: Dependencies): FastifyInstance {
   const app = Fastify({
-    logger: { level: logLevel },
+    logger: { level: logLevel, ...(logStream && { stream: logStream }) },
     // Cada proxy acrescenta no fim da lista quem o chamou: o que vem antes disso pode ter sido inventado.
     trustProxy: (_address, hop) => hop < proxyHops,
   });
@@ -48,8 +53,13 @@ export function buildApp({
       reply.header("cache-control", "no-store");
     });
     requireDevice(protectedApp, devices);
-    screenRoutes(protectedApp, data, now);
-    changeRoutes(protectedApp, changes);
+    protectedApp.register(async (bankApp) => {
+      if (hasBodies) logBodies(bankApp);
+      screenRoutes(bankApp, data, now);
+      changeRoutes(bankApp, changes);
+    });
+    // Fora do bloco acima: a resposta leva um código, que não pode ir para o log.
+    pairingCodeRoute(protectedApp, devices);
   });
 
   return app;

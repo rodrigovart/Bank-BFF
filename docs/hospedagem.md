@@ -1,6 +1,6 @@
 # Hospedagem
 
-Os servidores rodam no Google Cloud Run, em São Paulo, com o PostgreSQL no Neon. **O Bank-BFF ainda está fechado para a internet.** Este documento diz quais são as peças, o que cada uma recebe, como criar tudo do zero e o que conferir antes de abrir.
+Os servidores rodam no Google Cloud Run, em São Paulo, com o PostgreSQL no Neon. Só o Bank-BFF está aberto para a internet, e ele só entrega dados a um aparelho pareado. Este documento diz quais são as peças, o que cada uma recebe, como criar tudo do zero e o que conferir antes de abrir.
 
 ```mermaid
 flowchart LR
@@ -19,7 +19,7 @@ Cada peça tem a própria conta de serviço, só com a permissão da última col
 
 | Peça | Imagem e comando | Quem chama | Recebe | Permissão |
 |---|---|---|---|---|
-| Bank-BFF | BFF, o padrão | A internet | `DATABASE_URL`, `BANK_API_KEY`, `BANK_API_URL`, `BANK_API_IDENTITY=google`, `PROXY_HOPS=1` | Chamar a Bank-API |
+| Bank-BFF | BFF, o padrão | A internet | `DATABASE_URL`, `BANK_API_KEY`, `BANK_API_URL`, `BANK_API_IDENTITY=google`, `PROXY_HOPS=1` e, se o dono quiser, `LOG_BODIES=true` | Chamar a Bank-API |
 | Guarda de gasto | BFF, `node src/spending-guard.ts` | O aviso de orçamento | `BFF_SERVICE` | Ler e mudar o acesso do Bank-BFF |
 | Bank-API e as tarefas | Ver o [guia de lá](https://github.com/rodrigovart/Bank-API/blob/develop/docs/hospedagem.md) | O BFF e o agendador | | |
 
@@ -119,7 +119,7 @@ options:
 ```
 
 ```bash
-VERSAO=0.4.0
+VERSAO=0.5.0
 IMAGEM=$L-docker.pkg.dev/$P/bank/bank-bff:$VERSAO
 gcloud builds submit https://github.com/rodrigovart/Bank-BFF --git-source-revision=v$VERSAO \
   --config=construir.yaml --substitutions=_IMAGEM=$IMAGEM
@@ -160,12 +160,56 @@ gcloud run services add-iam-policy-binding bank-bff --region=$L \
   --member=$(conta bank-guarda) --role=projects/$P/roles/fecharAcesso
 ```
 
-O BFF nasce fechado. Abrir é o último passo, depois da lista do fim desta página.
+O BFF nasce fechado. Abrir é o último passo, depois da lista do fim desta página. Para abrir, ou reabrir depois que o guarda fechou:
 
-Para mandar ao guarda um aviso de teste, abaixo do orçamento:
+```bash
+gcloud run services add-iam-policy-binding bank-bff --region=$L --member=allUsers --role=roles/run.invoker
+```
+
+Para fechar à mão:
+
+```bash
+gcloud run services remove-iam-policy-binding bank-bff --region=$L --member=allUsers --role=roles/run.invoker
+```
+
+Para mandar ao guarda um aviso de teste, abaixo do orçamento. Com `costAmount` acima de `budgetAmount`, ele fecha o BFF de verdade:
 
 ```bash
 gcloud pubsub topics publish orcamento --message='{"costAmount":0.01,"budgetAmount":20.0,"currencyCode":"BRL"}'
+```
+
+## Logs, painel e alerta de erro
+
+Os logs dos servidores e das tarefas ficam 30 dias no Google. O [painel.json](painel.json) mostra chamadas, tempo de resposta, tarefas, memória, erros e o que cada servidor recebeu e respondeu.
+
+- **O corpo das chamadas vem desligado.** Ligado, ele põe saldo e lançamento no log, legíveis para quem entrar na conta do Google. Para ligar, use o comando abaixo. Para parar, o mesmo com `false`: o que já foi registrado some em 30 dias.
+- A chave do aparelho e o código de pareamento nunca entram, e um CPF no nome de um lançamento aparece como `[oculto]`.
+- Resposta acima de 200 KB entra cortada, porque o Google recusa registro maior que 256 KB.
+
+```bash
+for s in bank-api bank-bff; do
+  gcloud run services update $s --region=$L --update-env-vars=LOG_BODIES=true
+done
+```
+
+Para criar o painel e o alerta, rode na pasta `docs`. O alerta usa o canal de e-mail criado no [guia da Bank-API](https://github.com/rodrigovart/Bank-API/blob/develop/docs/hospedagem.md#6-alertas):
+
+```bash
+gcloud monitoring dashboards create --config-from-file=painel.json
+
+cat > erro.json <<JSON
+{
+  "displayName": "Bank: servidor com erro", "combiner": "OR", "notificationChannels": ["$CANAL"],
+  "conditions": [{
+    "displayName": "Resposta 5xx ou erro no log",
+    "conditionMatchedLog": {
+      "filter": "resource.type=\\"cloud_run_revision\\" AND (severity>=ERROR OR jsonPayload.level>=50 OR httpRequest.status>=500)"
+    }
+  }],
+  "alertStrategy": { "notificationRateLimit": { "period": "3600s" }, "autoClose": "86400s" }
+}
+JSON
+gcloud monitoring policies create --policy-from-file=erro.json
 ```
 
 ## Parear o iPhone
@@ -178,12 +222,14 @@ node --env-file=.env.producao src/commands/pair.ts
 
 ## Antes de abrir para a internet
 
+Refaça a lista ao criar o ambiente do zero, ou ao mudar o que fica na frente do BFF.
+
 - [x] Chamar a Bank-API de fora, sem identidade, e receber 403
 - [x] Chamar o guarda de fora e receber 404, porque ele só aceita chamadas de dentro do Google
 - [x] Mandar um aviso de teste abaixo do orçamento e ver o guarda responder 204
-- [ ] Mandar um aviso de teste acima do orçamento e ver o BFF fechar. Depois, reabrir
-- [ ] Fazer uma rajada de um aparelho e ver 429, com outra rede ainda atendida
-- [ ] Conferir no log que o endereço de quem chama é o real
+- [x] Mandar um aviso de teste acima do orçamento e ver o BFF fechar. Depois, reabrir
+- [x] Fazer uma rajada de um aparelho e ver 429, com outra rede ainda atendida
+- [x] Conferir no log que o endereço de quem chama é o real
 - [x] Rodar a sincronização e o backup pelo agendador
 - [x] Restaurar um backup com dados em um banco vazio
-- [ ] Ver o BFF buscar dados na Bank-API com um aparelho pareado
+- [x] Ver o BFF buscar dados na Bank-API com um aparelho pareado

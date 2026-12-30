@@ -37,9 +37,9 @@ Cada camada nasce com o primeiro código que precisa dela. Não peça camada, co
 
 - Dinheiro é inteiro em centavos, em campo com `Cents` no nome. Nunca número quebrado em saldo, fatura ou transação.
 - Toda rota exige a chave de um aparelho pareado, menos `/health`, o pareamento e a página `/docs`.
-- O pareamento, `POST /v1/devices`, troca um código pela chave do aparelho. O código nasce de um comando no servidor, sai do gerador seguro do Node, tem 12 caracteres, vence em 10 minutos e é conferido e gasto em um comando só do banco de dados. Só um fica aberto por vez.
+- O pareamento, `POST /v1/devices`, troca um código pela chave do aparelho. O código nasce de um comando no servidor ou de um aparelho já pareado, em `POST /v1/devices/codes`, sai do gerador seguro do Node, tem 12 caracteres, vence em 10 minutos e é conferido e gasto em um comando só do banco de dados. Só um fica aberto por vez.
 - Erro no pareamento não invalida o código: qualquer um poderia errar de propósito e impedir o dono de entrar. O que protege é o tamanho dele.
-- A chave do aparelho vence após 90 dias sem uso, e outro comando a cancela na hora.
+- A chave do aparelho vence após 90 dias sem uso, e outro comando a cancela na hora, junto com o código aberto: o aparelho perdido pode ter pedido um.
 - Código e chave de aparelho são guardados só como resumo (hash).
 - Cada origem tem um limite de chamadas por minuto, conferido antes do banco de dados. Só `/health` fica de fora. O limite é por origem, e nunca geral, para ninguém gastar o do dono. A conta fica em memória, porque a hospedagem roda uma instância só.
 - O endereço de origem só sai do cabeçalho do proxy quando `PROXY_HOPS` diz quantos proxies existem. Sem isso, qualquer um escolheria o próprio endereço. Com `HOST` aberto para a rede, o servidor recusa subir sem `PROXY_HOPS`: atrás de um proxy não declarado, todos seriam uma origem só.
@@ -50,7 +50,9 @@ Cada camada nasce com o primeiro código que precisa dela. Não peça camada, co
 - A página de documentação, `/docs`, não mostra dado nenhum, vem desligada, só liga com `HOST` local e só responde a nome local. Quem publica não a liga: um proxy na mesma máquina a exporia.
 - O que vem de fora é `unknown` até ser validado: corpo, query, ambiente e resposta de outro serviço.
 - Nenhum segredo, endereço de servidor ou dado real no repositório, nem em teste ou exemplo. Ele é público.
-- CPF, saldo, token e corpo de resposta não vão para log. Erro interno não revela detalhe a quem chamou.
+- Corpo de chamada e de resposta só vai para log com `LOG_BODIES=true`, que vem desligado. Ligado, o log guarda saldo e lançamento: é uma escolha do dono dos dados, para o ambiente dele. Fora desse registro, saldo e lançamento não vão para log.
+- Chave de aparelho, código de pareamento, `authorization`, qualquer outro token e CPF não vão para log em nenhum caso. São duas travas: só o bloco de rotas de dados tem o corpo registrado, e quem registra esconde, antes de gravar, campo de chave e CPF, com ou sem pontuação, em todo texto do corpo.
+- Erro interno não revela detalhe a quem chamou.
 - O BFF não conhece a Pluggy nem guarda chave dela.
 - A resposta leva só o que a tela usa. A resposta da Bank-API não é repassada inteira.
 - Falha de uma parte não derruba a tela: a resposta diz o que veio, o que faltou e de quando é o dado.
