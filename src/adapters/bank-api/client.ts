@@ -19,6 +19,7 @@ import { JsonObject } from "./json.ts";
 const TIMEOUT_MS = 10_000;
 /** 10 mil lançamentos. Passar disso em um mês é defeito de paginação. */
 const MAX_PAGES = 20;
+const MAX_MESSAGE_LENGTH = 200;
 const REFUSALS: readonly number[] = [404, 409, 422] satisfies RefusalStatus[];
 
 export type BankApiAccess = { url: string; key: string };
@@ -63,6 +64,9 @@ export function bankApi(
     });
     if (REFUSALS.includes(response.status)) {
       const message = (await bodyOf(response)).text("error");
+      // Uma frase para a tela é curta. Um texto longo é outra coisa, e não deve chegar ao app.
+      if (message.length > MAX_MESSAGE_LENGTH)
+        throw new BankDataError("A recusa da Bank-API veio longa demais.");
       throw new RefusedChange(response.status as RefusalStatus, message);
     }
     if (!response.ok) return failed(response);

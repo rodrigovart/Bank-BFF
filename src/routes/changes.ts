@@ -105,7 +105,8 @@ async function save(request: FastifyRequest, reply: FastifyReply, change: Promis
     if (error instanceof RefusedChange) return reply.code(error.status).send({ error: error.message });
     if (!(error instanceof BankDataError)) throw error;
     request.log.warn({ failures: [error.message] }, "Mudança não gravada");
-    // Pode ter gravado sem a resposta chegar. Repetir é seguro: quem cria escolhe o `id`.
+    // Pode ter gravado sem a resposta chegar. Repetir não grava duas vezes: quem cria escolhe o `id`.
+    // Apagar de novo o que já saiu responde 404.
     return reply.code(503).send({ error: "Não foi possível salvar agora. Tente de novo." });
   }
 }

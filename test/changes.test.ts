@@ -85,6 +85,7 @@ test("falha da Bank-API pede para tentar de novo, sem dizer o motivo", async () 
     () => Response.json({ error: "detalhe" }, { status: 400 }),
     () => new Response("detalhe", { status: 500 }),
     () => new Response("detalhe", { status: 409 }),
+    () => Response.json({ error: "x".repeat(201) }, { status: 409 }),
   ];
   for (const answer of answers) {
     const response = await appWith(answer).send(CHANGES[3] ?? assert.fail());
@@ -113,4 +114,15 @@ test("entrada fora do formato não chega à Bank-API", async () => {
   const huge = await send(["POST", "/v1/transactions", { ...entry, description: "x".repeat(5000) }]);
   assert.equal(huge.statusCode, 413);
   assert.deepEqual(sent, []);
+});
+
+test("campo a mais não é repassado à Bank-API", async () => {
+  const { send, sent } = appWith(() => new Response(null, { status: 204 }));
+  for (const [method, url, body] of CHANGES) {
+    if (body) await send([method, url, { ...body, isManual: false }]);
+  }
+  assert.deepEqual(
+    sent.map(([, , body]) => body),
+    CHANGES.flatMap(([, , body]) => (body ? [body] : [])),
+  );
 });

@@ -71,7 +71,7 @@ Todas pedem a chave de um aparelho pareado, menos `/health`, o pareamento e a p�
 | `PUT /v1/recurring-bills/:id/payment` | Diz se ela está paga no mês atual |
 | `POST /v1/recurring-bills/suggestion/dismissal` | Não sugerir mais um nome |
 
-Toda mudança responde 204. A mensagem de 404, 409 e 422 é para quem usa o app. Em 503 a mudança pode ter sido gravada: o app repete o mesmo pedido, com o mesmo `id`, e nada duplica. Nenhuma resposta fica guardada no aparelho (`no-store`).
+Toda mudança responde 204. A mensagem de 404, 409 e 422 é para quem usa o app. Em 503 a mudança pode ter sido gravada: o app repete o mesmo pedido, com o mesmo `id`, e nada duplica. Se o pedido era apagar, um 404 na repetição quer dizer que já saiu. Nenhuma resposta fica guardada no aparelho (`no-store`).
 
 Fatura paga e transferência entre contas próprias aparecem no Extrato, mas não entram nas somas. Se uma parte falhar, a resposta traz o resto e diz em `missing` o que faltou. Sem nada para mostrar, é 503. Mais de 300 chamadas por minuto da mesma origem recebem 429.
 

@@ -95,7 +95,7 @@ Se uma parte falhar, a tela recebe o resto, com o aviso do que faltou e de quand
 | Resposta por tela | O app faz uma chamada em vez de várias, e não refaz contas | Tela nova pode pedir mudança aqui |
 | Somas da tela aqui, e o que é gasto na API | A regra vale para qualquer tela; a soma depende de qual tela pede | Mudar o que é gasto é um PR lá |
 | O app não guarda nada, e as respostas vão com `no-store` | Não sobra dado financeiro no aparelho | Sem internet, o app só avisa |
-| Mudança passa direto para a Bank-API | A regra é dela, e a mensagem da recusa também. Aqui se confere só o formato | Os dois contratos são parecidos |
+| Mudança passa direto para a Bank-API | A regra é dela, e a frase da recusa também, escrita lá para quem usa o app e com até 200 letras aqui. O BFF confere só o formato e descarta campo a mais | Os dois contratos são parecidos |
 | O Extrato vem com o mês inteiro | As somas já precisam de todos os lançamentos do mês, e o app busca dentro dele | Um mês com mais de 10 mil lançamentos vira erro, e não uma lista cortada |
 | Uma chave por aparelho e outra para a API | Quem extrair a do aparelho não alcança a API, e dá para cancelar só um | O BFF precisa de um banco de dados |
 | Pareamento, e não senha | O app atende uma pessoa. Não há senha para vazar nem recuperar | Parear pede acesso ao servidor |

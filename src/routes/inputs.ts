@@ -20,9 +20,13 @@ const name = { type: "string", maxLength: 500 } as const;
 const flag = { type: "boolean" } as const;
 const oneOf = (...values: string[]) => ({ type: "string", enum: values });
 
-/** Todo campo é obrigatório: um esquecido não pode virar um valor padrão sem ninguém ver. */
+/**
+ * Todo campo é obrigatório: um esquecido não pode virar um valor padrão sem ninguém ver.
+ * O que vier a mais é descartado, e não chega à Bank-API.
+ */
 export const input = <P extends Record<string, object>>(properties: P) => ({
   type: "object",
+  additionalProperties: false,
   required: Object.keys(properties),
   properties,
 });
