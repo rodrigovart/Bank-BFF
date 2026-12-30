@@ -119,7 +119,7 @@ options:
 ```
 
 ```bash
-VERSAO=0.3.0
+VERSAO=0.4.0
 IMAGEM=$L-docker.pkg.dev/$P/bank/bank-bff:$VERSAO
 gcloud builds submit https://github.com/rodrigovart/Bank-BFF --git-source-revision=v$VERSAO \
   --config=construir.yaml --substitutions=_IMAGEM=$IMAGEM
